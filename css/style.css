@@ -3686,10 +3686,10 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
     transform: translateX(58px) translateY(25px) scale(1.4);
   }
   .ihb-block[data-ihb-id="name"] {
-    transform: translateX(90px);
+    transform: translateX(50px);
   }
   .ihb-block[data-ihb-id="location"] {
-    transform: translateX(90px) translateY(10px);
+    transform: translateX(50px) translateY(10px);
   }
 
   /* "Associated with __ N Projects" — applyTotalLineFit (app.js) already
