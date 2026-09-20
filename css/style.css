@@ -3674,9 +3674,9 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
     font-size: 50px !important;
   }
   /* Shift the whole photo+name+location group right by a flat amount —
-     these specific values were tuned so the group's left edge (the
-     photo block) lines up with "Associated with ___ N Projects" below
-     it, not any particular centering math. Defined as a translateX in
+     these specific values are hand-tuned against "Associated with ___
+     N Projects" below it (currently sitting a bit left of that line's
+     own edge), not any particular centering math. Defined as a translateX in
      the frozen 620px canvas coordinate space (see INFO_HEADER_MIN_W/
      applyInfoHeaderPositions in app.js; not touching left, which is
      inline/JS-computed) so it scales down together with everything
@@ -3694,14 +3694,14 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
      respectively, so shrinking the box first is what actually makes
      the translateX below satisfy both constraints instead of only one. */
   .ihb-block[data-ihb-id="photo"] {
-    transform: translateX(35px) translateY(25px) scale(1.4);
+    transform: translateX(15px) translateY(25px) scale(1.4);
   }
   .ihb-block[data-ihb-id="name"] {
-    transform: translateX(62px);
+    transform: translateX(42px);
     width: 280px !important;
   }
   .ihb-block[data-ihb-id="location"] {
-    transform: translateX(62px) translateY(10px);
+    transform: translateX(42px) translateY(10px);
     width: 340px !important;
   }
 
