@@ -3674,12 +3674,12 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
     font-size: 50px !important;
   }
   /* Shift the whole photo+name+location group right by a flat amount —
-     measured so the group ends up centered within the frozen 620px
-     canvas coordinate space (see INFO_HEADER_MIN_W/applyInfoHeaderPositions
-     in app.js): leftmost edge is the photo block's x, rightmost is name/
-     location's x+w, centering that span within 620 needs +58px. Defined
-     as a translateX in that same frozen space (not touching left, which
-     is inline/JS-computed) so it scales down together with everything
+     these specific values were tuned so the group's left edge (the
+     photo block) lines up with "Associated with ___ N Projects" below
+     it, not any particular centering math. Defined as a translateX in
+     the frozen 620px canvas coordinate space (see INFO_HEADER_MIN_W/
+     applyInfoHeaderPositions in app.js; not touching left, which is
+     inline/JS-computed) so it scales down together with everything
      else instead of needing recalculating per viewport width. Photo and
      location also get their own separate translateY nudge.
 
@@ -3694,14 +3694,14 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
      respectively, so shrinking the box first is what actually makes
      the translateX below satisfy both constraints instead of only one. */
   .ihb-block[data-ihb-id="photo"] {
-    transform: translateX(58px) translateY(25px) scale(1.4);
+    transform: translateX(35px) translateY(25px) scale(1.4);
   }
   .ihb-block[data-ihb-id="name"] {
-    transform: translateX(85px);
+    transform: translateX(62px);
     width: 280px !important;
   }
   .ihb-block[data-ihb-id="location"] {
-    transform: translateX(85px) translateY(10px);
+    transform: translateX(62px) translateY(10px);
     width: 340px !important;
   }
 
