@@ -3681,15 +3681,28 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
      as a translateX in that same frozen space (not touching left, which
      is inline/JS-computed) so it scales down together with everything
      else instead of needing recalculating per viewport width. Photo and
-     location also get their own separate translateY nudge. */
+     location also get their own separate translateY nudge.
+
+     name/location's own width is also capped here (overriding the
+     inline width JS computes from the stored block data, same 620px
+     frame) — at the full stored width (465px in that frame) there's no
+     translateX value that both clears the photo block and stays inside
+     the viewport at every mobile width; the actual text (measured with
+     its real font/letter-spacing, including the deliberate double
+     spaces in "Hi !  I'm  AIR" — white-space:pre-wrap preserves those,
+     a plain nowrap-width probe undercounts it) only needs ~270px/~322px
+     respectively, so shrinking the box first is what actually makes
+     the translateX below satisfy both constraints instead of only one. */
   .ihb-block[data-ihb-id="photo"] {
     transform: translateX(58px) translateY(25px) scale(1.4);
   }
   .ihb-block[data-ihb-id="name"] {
-    transform: translateX(50px);
+    transform: translateX(70px);
+    width: 280px !important;
   }
   .ihb-block[data-ihb-id="location"] {
-    transform: translateX(50px) translateY(10px);
+    transform: translateX(70px) translateY(10px);
+    width: 340px !important;
   }
 
   /* "Associated with __ N Projects" — applyTotalLineFit (app.js) already
