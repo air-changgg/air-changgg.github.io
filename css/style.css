@@ -2539,6 +2539,45 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
   font-style: italic;
 }
 
+.epp-proj-row {
+  display: flex;
+  align-items: center;
+}
+
+.epp-proj-row .epp-sub {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0.5rem;
+}
+
+.epp-drag {
+  flex-shrink: 0;
+  width: 20px;
+  padding-left: 1.25rem;
+  font-size: 11px;
+  letter-spacing: -2px;
+  color: var(--ink3);
+  cursor: grab;
+  user-select: none;
+}
+
+.epp-drag:active { cursor: grabbing; }
+
+.epp-del {
+  flex-shrink: 0;
+  padding: 0.3rem 0.9rem;
+  background: none;
+  border: none;
+  font-size: 11px;
+  color: var(--ink3);
+  cursor: pointer;
+  transition: color 150ms;
+}
+
+.epp-del:hover { color: #c0392b; }
+
+.epp-row-dragging { opacity: 0.4; }
+
 .epp-footer {
   padding: 1rem 1.25rem 1.5rem;
   border-top: 1px solid var(--border);

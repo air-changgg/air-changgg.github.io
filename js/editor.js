@@ -856,6 +856,23 @@
         <span class="epp-path">${path}</span>
       </a>`;
     }
+    // Projects get their own row (drag handle + link + delete), rather
+    // than reusing the plain item() anchor, since only these need to be
+    // reorderable/removable — the fixed Home/Projects/About/Contact
+    // entries never do.
+    function projectItem(p) {
+      const path = `/projects/${p.slug}`;
+      const active = cur === path ? ' epp-active' : '';
+      return `<div class="epp-proj-row" data-proj-slug="${p.slug}">
+        <span class="epp-drag" title="拖曳調整順序">⋮⋮</span>
+        <a href="${path}" data-link class="epp-sub${active}" onclick="closeSiteMap()">
+          <span class="epp-icon">↳</span>
+          <span class="epp-name">${p.name}</span>
+          <span class="epp-path">${path}</span>
+        </a>
+        <button class="epp-del" title="刪除此專案" onclick="event.preventDefault();event.stopPropagation();deleteProjectFromSiteMap('${p.slug}')">✕</button>
+      </div>`;
+    }
     return `
       <div class="epp-header">
         <span class="epp-title">Site Map</span>
@@ -865,7 +882,7 @@
         ${item('Home', '/')}
         <div class="epp-group">
           ${item('Projects', '/#projects-section')}
-          ${projects.map(p => item(p.name, `/projects/${p.slug}`, true)).join('')}
+          ${projects.map(p => projectItem(p)).join('')}
         </div>
         ${item('About', '/#info-section')}
         ${item('Contact', '/#contact-section')}
@@ -874,6 +891,90 @@
         <button class="epp-add-project" onclick="addProject()">+ 新增專案</button>
       </div>`;
   }
+
+  /* Drag-to-reorder for the site map's project rows — event delegation
+     on the panel itself (rather than wiring each row individually)
+     means it keeps working across every innerHTML rebuild
+     (buildSiteMapHTML() gets re-run on add/delete/route change) without
+     needing to be re-attached each time. Reordering the projects array
+     is what the site map's list order actually represents: each
+     project's own "序號" number on its detail page, and prev/next nav
+     order, are both derived from its position in this same array
+     (projects.indexOf(p) in renderDetail). */
+  function wireSiteMapDrag(panel) {
+    panel.addEventListener('mousedown', e => {
+      const handle = e.target.closest('.epp-drag');
+      if (!handle) return;
+      e.preventDefault();
+      const row = handle.closest('.epp-proj-row');
+      const group = row.parentElement;
+      row.classList.add('epp-row-dragging');
+      function onMove(ev) {
+        const rows = [...group.querySelectorAll('.epp-proj-row')].filter(r => r !== row);
+        let placed = false;
+        for (const r of rows) {
+          const rect = r.getBoundingClientRect();
+          if (ev.clientY < rect.top + rect.height / 2) {
+            if (r.previousElementSibling !== row) group.insertBefore(row, r);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) group.appendChild(row);
+      }
+      function onUp() {
+        row.classList.remove('epp-row-dragging');
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        const newOrder = [...group.querySelectorAll('.epp-proj-row')]
+          .map(r => projects.find(p => p.slug === r.dataset.projSlug))
+          .filter(Boolean);
+        projects.splice(0, projects.length, ...newOrder);
+        saveAll();
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+  }
+
+  /* Remove a project entirely (site map delete button). Any home-grid
+     block that had it assigned keeps its layout/position but loses the
+     assignment (same non-destructive spirit as clearing a cover image)
+     rather than the block itself being deleted — live-patched in place
+     if that block happens to be on screen right now, same pattern as
+     the project-edit modal's own save flow. */
+  window.deleteProjectFromSiteMap = function (slug) {
+    const p = projects.find(x => x.slug === slug);
+    if (!p) return;
+    if (projects.length <= 1) { alert('至少需要保留一個專案。'); return; }
+    if (!confirm(`確定要刪除「${p.name}」這個專案嗎？此動作無法復原。`)) return;
+
+    projects.splice(projects.indexOf(p), 1);
+
+    const affectedBlockIds = [];
+    blocks.forEach(b => { if (b.projectSlug === slug) { b.projectSlug = null; affectedBlockIds.push(b.id); } });
+    affectedBlockIds.forEach(bid => {
+      const el = document.querySelector(`.project-block[data-block-id="${bid}"]`);
+      if (el) updateBlockVisuals(el, null);
+    });
+
+    const ci = carouselSlugs.indexOf(slug);
+    if (ci !== -1) carouselSlugs.splice(ci, 1);
+
+    saveAll();
+
+    const sm = document.getElementById('editor-sitemap');
+    if (sm) sm.innerHTML = buildSiteMapHTML();
+    document.querySelectorAll('.ec-proj-select').forEach(sel => {
+      const bid = parseInt(sel.closest('[data-block-id]')?.dataset.blockId);
+      const b   = blocks.find(x => x.id === bid);
+      sel.innerHTML = buildProjectOptions(b ? b.projectSlug : null);
+    });
+
+    // Nothing left to show if the visitor is standing on the very page
+    // that just got deleted.
+    if (location.pathname === `/projects/${slug}`) navigate('/');
+  };
 
   function toggleSiteMap() {
     const ex = document.getElementById('editor-sitemap');
@@ -884,6 +985,7 @@
     document.body.appendChild(panel);
     requestAnimationFrame(() => panel.classList.add('open'));
     mapBtn.classList.add('active');
+    wireSiteMapDrag(panel);
   }
 
   window.closeSiteMap = function () {
