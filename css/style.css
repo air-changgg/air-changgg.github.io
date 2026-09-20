@@ -3697,11 +3697,11 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
     transform: translateX(58px) translateY(25px) scale(1.4);
   }
   .ihb-block[data-ihb-id="name"] {
-    transform: translateX(70px);
+    transform: translateX(85px);
     width: 280px !important;
   }
   .ihb-block[data-ihb-id="location"] {
-    transform: translateX(70px) translateY(10px);
+    transform: translateX(85px) translateY(10px);
     width: 340px !important;
   }
 
