@@ -207,6 +207,8 @@ const clothConfig = {
   gravity:       0.12,
   damping:       0.99,
   text:          'AIR CHANG · INDUSTRIAL DESIGNER · TAIPEI · TAIWAN · 張耀中 · ',
+  highlight:     'AIR\nCHANG', // big name that emerges from the wall (desktop only); \n = new line, '' = off
+  dimAlpha:      0.32,  // opacity of the characters outside that name
   fontSize:      0,     // 0 = auto
   letterSpacing: 1.0,   // column-density multiplier
   lineSpacing:   1.0,   // row-density multiplier
@@ -572,6 +574,8 @@ function initSectionNavHighlight() {
   targets.forEach(t => sectionNavObserver.observe(t));
 }
 
+const SITE_TITLE = 'Air Chang';
+
 function updateNav() {
   document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
   if (location.pathname === '/') initSectionNavHighlight();
@@ -662,7 +666,9 @@ async function fetchVimeoRatio(embedUrl) {
    exactly at the container's center, magnified by zoom. This is what the crop
    modal's preview assumes ("window center = imgX/imgY"); object-position's
    edge-alignment semantics only coincide with the window's actual center when
-   imgX=imgY=50, so any off-center crop needs this explicit math instead. */
+   imgX=imgY=50, so any off-center crop needs this explicit math instead.
+   The offset is clamped so the image always covers the container, even if
+   the container's ratio changed after the crop point was picked. */
 function applyPreciseCrop(img, container, imgX, imgY, zoom) {
   function place() {
     const Cw = container.offsetWidth, Ch = container.offsetHeight;
@@ -672,8 +678,8 @@ function applyPreciseCrop(img, container, imgX, imgY, zoom) {
     const dW = NW * S, dH = NH * S;
     img.style.width  = dW + 'px';
     img.style.height = dH + 'px';
-    img.style.left   = (Cw / 2 - (imgX / 100) * dW) + 'px';
-    img.style.top    = (Ch / 2 - (imgY / 100) * dH) + 'px';
+    img.style.left   = Math.min(0, Math.max(Cw - dW, Cw / 2 - (imgX / 100) * dW)) + 'px';
+    img.style.top    = Math.min(0, Math.max(Ch - dH, Ch / 2 - (imgY / 100) * dH)) + 'px';
   }
   if (img.complete && img.naturalWidth) place();
   else img.addEventListener('load', place, { once: true });
@@ -754,6 +760,7 @@ function initHeroV1() {
    which patch their section without rebuilding the hero or losing scroll
    position — see those functions for why. */
 function renderHome() {
+  document.title = SITE_TITLE;
   document.body.classList.remove('nav-dark'); // leaving any dark detail page behind
   curtainProgress = 0; // fresh mount — replay the intro from scratch
   totalCounterShown = false; // fresh mount — replay the counter too
@@ -829,6 +836,9 @@ function buildProjectsSectionHTML() {
   return blocks.map(b => {
     const p    = projects.find(x => x.slug === b.projectSlug);
     const name = p ? p.name     : '';
+    // Mobile-only caption line (see .project-card-sub); skips the
+    // editor's untouched placeholder text.
+    const sub  = p && p.subtitle && p.subtitle !== 'Project Subtitle' ? p.subtitle : '';
     const coverUrl  = p && p.cover ? (isVideoUrl(p.cover) ? coverVideoPosterUrl(p.cover, 1639) : cloudinaryUrl(p.cover, 1639)) : null;
     const phBg      = p ? p.bg : 'var(--bg2)';
     const imgEl     = coverUrl
@@ -840,6 +850,7 @@ function buildProjectsSectionHTML() {
       <div class="project-card-overlay">
         <div class="project-card-info">
           <span class="project-card-name">${name}</span>
+          ${sub ? `<span class="project-card-sub">${sub}</span>` : ''}
         </div>
       </div>`;
 
@@ -1103,7 +1114,7 @@ function applyTotalLineFit() {
   const REF = 100; // px — arbitrary reference size, cancels out in the ratio below
   const probe = document.createElement('div');
   probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;` +
-    `font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-0.03em;font-size:${REF}px`;
+    `font-family:'Space Grotesk',sans-serif;font-weight:${getComputedStyle(el).fontWeight};letter-spacing:-0.03em;font-size:${REF}px`;
   probe.textContent = text;
   document.body.appendChild(probe);
   const naturalWidth = probe.offsetWidth;
@@ -1580,6 +1591,71 @@ function startClothPortrait(canvas) {
     }
   }
 
+  /* Highlighted name — clothConfig.highlight is drawn huge offscreen at
+     one pixel per cloth cell, and each cell's coverage (0–1) becomes that
+     character's emphasis in the draw loop. The weight belongs to the
+     cloth point, not to a screen position, so the name bends and ripples
+     with the cloth. Skipped on phones, where the grid is too coarse for
+     legible letters. */
+  const hl = new Float32Array(n);
+  const hlLines = !window.matchMedia('(max-width: 768px)').matches ? (clothConfig.highlight || '').split('\n').filter(Boolean) : [];
+  const hlChars = hlLines.join('').replace(/\s/g, '');
+  function buildHighlight() {
+    const SS = 8; // supersampling per cell
+    const big = document.createElement('canvas');
+    big.width = GRID_W * SS; big.height = GRID_H * SS;
+    const bc = big.getContext('2d', { willReadFrequently: true });
+    // Work in screen px so letters keep their proportions even though
+    // cloth cells aren't square.
+    bc.scale(big.width / CW, big.height / CLOTH_H);
+    const font = size => `700 ${size}px "Space Grotesk", Arial, sans-serif`;
+    bc.font = font(100);
+    const widest = Math.max(...hlLines.map(l => bc.measureText(l).width));
+    const CAP = 0.7, LEAD = 0.86; // cap height / line step, in ems
+    const size = Math.min(
+      CW * 0.86 / widest * 100,
+      CLOTH_H * 0.86 / (CAP + LEAD * (hlLines.length - 1)));
+    bc.font = font(size);
+    bc.textAlign = 'center';
+    bc.textBaseline = 'alphabetic';
+    // Slightly fattened so strokes stay solid at this coarse resolution.
+    bc.lineWidth = size * 0.012;
+    bc.lineJoin = 'round';
+    const blockH = size * (CAP + LEAD * (hlLines.length - 1));
+    hlLines.forEach((l, k) => {
+      const y = (CLOTH_H - blockH) / 2 + size * (CAP + LEAD * k);
+      bc.fillText(l, CW / 2, y);
+      bc.strokeText(l, CW / 2, y);
+    });
+    const data = bc.getImageData(0, 0, big.width, big.height).data;
+    for (let i = 0; i < GRID_W; i++) {
+      for (let j = 0; j < GRID_H; j++) {
+        // Points sit on the cell's top-left corner, so sample around it.
+        let sum = 0;
+        for (let sy = 0; sy < SS; sy++) {
+          for (let sx = 0; sx < SS; sx++) {
+            const X = i * SS + sx - SS / 2, Y = j * SS + sy - SS / 2;
+            if (X >= 0 && Y >= 0) sum += data[(Y * big.width + X) * 4 + 3];
+          }
+        }
+        const id = gid(j, i);
+        hl[id] = sum / (255 * SS * SS);
+        // No gaps inside the letters: spaces and dots there become
+        // letters of the name itself.
+        const base = TEXT[(i + j * GRID_W) % TEXT.length];
+        chr[id] = hl[id] > 0.5 && (base === ' ' || base === '·')
+          ? hlChars[(i + j) % hlChars.length] : base;
+      }
+    }
+  }
+  if (hlLines.length) {
+    buildHighlight();
+    // The webfont may still be loading — redo the letter shapes once it's in.
+    document.fonts?.load('700 100px "Space Grotesk"')
+      .then(() => { if (canvas.isConnected) buildHighlight(); })
+      .catch(() => {});
+  }
+
   /* Constraints */
   const numC = GRID_W * (GRID_H - 1) + (GRID_W - 1) * GRID_H;
   const cp1  = new Int32Array(numC), cp2  = new Int32Array(numC);
@@ -1609,6 +1685,9 @@ function startClothPortrait(canvas) {
 
   /* Mouse / touch — radial repulsion, reads clothConfig live each event */
   let grabId = -1;
+  let lastMoveAt = -Infinity;
+  const HANG = 1.1; // rows hang at full stretch under gravity (= cmax ratio)
+  const IDLE_MS = 900; // pointer rest time before the cloth drifts back
   function ssFalloff(e0, e1, x) {
     const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
     return t * t * (3 - 2 * t);
@@ -1622,6 +1701,7 @@ function startClothPortrait(canvas) {
     // space must be read live, not assumed to equal the nav height alone.
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left, my = e.clientY - rect.top - OY;
+    lastMoveAt = performance.now();
     if (grabId >= 0) {
       px[grabId] = mx; py[grabId] = my;
       opx[grabId] = mx; opy[grabId] = my;
@@ -1708,6 +1788,24 @@ function startClothPortrait(canvas) {
       }
     }
 
+    /* Once the pointer rests, glide every point back to its grid position
+       so the highlighted name reassembles — the cloth on its own stays
+       creased wherever it was last pushed. Eases in, and bleeds off
+       leftover velocity so it settles instead of swinging. */
+    const idle = performance.now() - lastMoveAt - IDLE_MS;
+    if (hlLines.length && grabId < 0 && idle > 0) {
+      const k = 0.05 * Math.min(1, idle / 800);
+      for (let id = 0; id < n; id++) {
+        if (pin[id]) continue;
+        const vx = px[id] - opx[id], vy = py[id] - opy[id];
+        const j = id % GRID_H, i = (id - j) / GRID_H;
+        px[id] += (i * CELL_PX - px[id]) * k;
+        py[id] += (j * CELL_PY * HANG - py[id]) * k;
+        opx[id] = px[id] - vx * (1 - k * 2);
+        opy[id] = py[id] - vy * (1 - k * 2);
+      }
+    }
+
     /* Draw — white text over photo background */
     ctx.clearRect(0, 0, CW, CH);
     ctx.font = `bold ${FSIZ}px monospace`;
@@ -1723,13 +1821,17 @@ function startClothPortrait(canvas) {
     const eased = curtainEased();
     const splitOffset = eased * CW * 0.6;
     const midX = CW / 2;
-    ctx.globalAlpha = Math.max(0, 1 - eased * 1.3);
+    const fade = Math.max(0, 1 - eased * 1.3);
+    ctx.globalAlpha = fade;
 
     for (let i = 0; i < GRID_W; i++) {
       for (let j = 0; j < GRID_H; j++) {
         const id = gid(j, i);
         const ch = chr[id];
         if (ch === ' ') continue;
+        if (hlLines.length) {
+          ctx.globalAlpha = fade * (clothConfig.dimAlpha + (1 - clothConfig.dimAlpha) * hl[id]);
+        }
         const dx = splitOffset === 0 ? 0 : (px[id] < midX ? -splitOffset : splitOffset);
         ctx.fillText(ch, px[id] + dx, py[id] + OY);
       }
@@ -2047,6 +2149,7 @@ function renderInfo() {
 function renderDetail(slug) {
   const p = projects.find(x => x.slug === slug);
   if (!p) { renderNotFound(); return; }
+  document.title = `${p.name.replace(/\s+/g, ' ').trim()} — ${SITE_TITLE}`;
   // The sticky top nav sits outside .detail-page entirely (a fixed
   // element in #nav, not a descendant), so it can't pick up the
   // .detail-page.dark scoped color tokens on its own — mirror the
@@ -2288,6 +2391,7 @@ function initGalleryRevealObserver() {
    404
    ============================================= */
 function renderNotFound() {
+  document.title = SITE_TITLE;
   document.body.classList.remove('nav-dark');
   setPage(`
 <div class="page not-found">

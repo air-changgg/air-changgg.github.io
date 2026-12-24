@@ -12,6 +12,7 @@
   --border:  #E0DDD8;
   --nav-h:   52px;
   --px:      2.5rem;
+  --cjk:     'PingFang TC', 'Noto Sans TC', 'Noto Sans CJK TC', 'Microsoft JhengHei';
   --ease:    cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -30,7 +31,7 @@ html { font-size: 13px; }
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: 'DM Mono', monospace;
+  font-family: 'DM Mono', var(--cjk), monospace;
   font-weight: 400;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -296,6 +297,9 @@ body.nav-dark .nav-links a { color: #B0AFA8; }
   display: block;
   letter-spacing: 0.06em;
 }
+
+/* Subtitle under the name — only shown in the mobile caption. */
+.project-card-sub { display: none; }
 
 /* Placeholder block inside project card */
 .project-card-ph {
@@ -1360,7 +1364,25 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
   .info-proj-row {
     gap: 0.75rem;
   }
-  .itr-role { display: none; }
+  .editor-active .itr-role { display: none; }
+
+  /* Browsing: two lines per project (number / name / date, then role +
+     client) instead of five squeezed columns that truncate the client
+     and date. The body prefix outranks editor.js's injected columns;
+     edit mode keeps the single-line grid so its column headers align. */
+  body:not(.editor-active) .info-proj-row {
+    grid-template-columns: 2.75rem auto minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    align-content: center;
+    align-items: baseline;
+  }
+  body:not(.editor-active) .itr-cat  { grid-area: 1 / 1; }
+  body:not(.editor-active) .itr-name { grid-area: 1 / 2 / auto / span 2; white-space: normal; line-height: 1.4; }
+  body:not(.editor-active) .itr-date { grid-area: 1 / 4; }
+  body:not(.editor-active) .itr-role { grid-area: 2 / 2; }
+  body:not(.editor-active) .itr-note { grid-area: 2 / 3 / auto / span 2; }
+  body:not(.editor-active) .itr-role,
+  body:not(.editor-active) .itr-note { font-weight: 400; color: var(--ink2); }
 }
 
 /* =============================================
@@ -3667,6 +3689,7 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
      (see applyInfoHeaderPositions). !important is needed since a custom
      size is set as an inline style (see is() in app.js), which would
      otherwise always win over a plain class rule here. */
+  .info-section-title { font-size: 26px !important; }
   .ihb-block[data-ihb-id="location"] .info-location {
     font-size: 15px !important;
   }
@@ -3694,14 +3717,14 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
      respectively, so shrinking the box first is what actually makes
      the translateX below satisfy both constraints instead of only one. */
   .ihb-block[data-ihb-id="photo"] {
-    transform: translateX(15px) translateY(25px) scale(1.4);
+    transform: translateX(41px) translateY(25px) scale(1.4);
   }
   .ihb-block[data-ihb-id="name"] {
-    transform: translateX(42px);
+    transform: translateX(73.5px);
     width: 280px !important;
   }
   .ihb-block[data-ihb-id="location"] {
-    transform: translateX(42px) translateY(10px);
+    transform: translateX(73.5px) translateY(10px);
     width: 340px !important;
   }
 
@@ -3791,7 +3814,36 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
     position: static !important;
     width: 100% !important;
     height: auto !important;
-    aspect-ratio: 16/9;
+    background: transparent;
+  }
+  .project-card-ph { height: auto; aspect-ratio: 16/9; }
+
+  /* Touch screens have no hover, so the name can't live in the hover
+     bar — show it as a permanent caption under the image instead. */
+  .project-block::before { display: none; }
+  .project-card-overlay,
+  .project-block:hover .project-card-overlay {
+    position: static;
+    background: transparent;
+    padding: 0.9rem var(--px) 2.25rem;
+  }
+  .project-card-info {
+    opacity: 1;
+    transform: none;
+  }
+  .project-card-name {
+    font-size: 16px;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+  .project-card-sub {
+    display: block;
+    margin-top: 0.2rem;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink2);
   }
 
   .editor-active .project-block .rh { display: none; }
@@ -3988,4 +4040,111 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
 @media (max-width: 420px) {
   .info-row { flex-direction: column; gap: 0.25rem; }
   .info-exp-row { flex-direction: column; gap: 0.2rem; }
+}
+
+/* =============================================
+   DESKTOP LAYOUT — one shared margin (--edge, 1/24 of the viewport:
+   the same fraction the project blocks' 12-column grid starts at), so
+   nav, images, list and footer all hang off a single left/right line.
+   ============================================= */
+@media (min-width: 769px) {
+  :root { --edge: calc(var(--vw-safe, 100vw) / 24); }
+
+  #nav { padding: 0 var(--edge); }
+
+  /* Hero: tame bright covers so the white text wall stays readable */
+  .v2-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 18, 16, 0.62);
+  }
+
+  /* Projects: quiet caption under each image instead of a hover bar */
+  .projects-page { padding-top: 5rem; }
+  .project-block { overflow: visible; background: none; }
+  .project-card-overlay,
+  .project-block:hover .project-card-overlay {
+    top: 100%;
+    bottom: auto;
+    padding: 0.8rem 0 0;
+    background: none;
+  }
+  .project-card-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.5rem;
+    width: 100%;
+    opacity: 1;
+    transform: none;
+  }
+  .project-card-name,
+  .project-card-sub {
+    font-family: 'Space Grotesk', var(--cjk), sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .project-card-name {
+    font-weight: 500;
+    color: var(--ink);
+    flex: 0 1 auto;
+    min-width: 0;
+    transition: color 300ms var(--ease);
+  }
+  .project-card-sub {
+    display: block;
+    color: var(--ink3);
+    flex: 0 100 auto;
+    min-width: 0;
+  }
+  .project-block:hover .project-card-name { color: var(--accent); }
+  .project-block:hover::before { background: rgba(0, 0, 0, 0.12); }
+
+  /* Info */
+  .info-page { padding: 7rem var(--edge) 4rem; }
+  .info-name { font-weight: 500; }
+  .info-location,
+  .info-exp-company,
+  .info-exp-role,
+  .info-exp-period { font-family: 'Space Grotesk', var(--cjk), sans-serif; }
+  .info-total-line-outer { padding: 5rem 0 3rem; }
+  .info-total-line { padding: 0 var(--edge); font-weight: 500; }
+  .info-proj-table { padding-left: 0; padding-right: 0; }
+  body:not(.editor-active) .info-proj-row { max-width: none; justify-content: space-between; }
+  .itr-cat, .itr-role, .itr-note, .itr-name, .itr-date {
+    font-family: 'Space Grotesk', var(--cjk), sans-serif;
+    font-weight: 400;
+  }
+  .itr-name { font-weight: 500; }
+  .itr-cat, .itr-role, .itr-note { color: var(--ink2); }
+  .itr-date, .info-exp-period { font-variant-numeric: tabular-nums; }
+  .info-section { padding: 5rem 0 3rem; }
+  .info-section-title {
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    padding-bottom: 1rem;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--ink);
+  }
+  .info-exp-row { padding: 0.9rem 0; border-bottom-color: var(--border); }
+
+  /* Contact */
+  .contact-page { padding: 6rem var(--edge) 2.5rem; }
+  .contact-page .ihb-toolbar,
+  .contact-canvas-wrap,
+  .contact-footer { max-width: none; }
+  .contact-block p { letter-spacing: -0.02em; line-height: 1.2; }
+  .contact-footer { margin-top: 6rem; padding-top: 1.5rem; text-align: left; }
+}
+
+/* Narrow desktop / tablet: image gaps shrink with the viewport, so the
+   caption drops to the name alone. */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .project-card-sub { display: none; }
 }
