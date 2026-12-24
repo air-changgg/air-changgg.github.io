@@ -666,7 +666,9 @@ async function fetchVimeoRatio(embedUrl) {
    exactly at the container's center, magnified by zoom. This is what the crop
    modal's preview assumes ("window center = imgX/imgY"); object-position's
    edge-alignment semantics only coincide with the window's actual center when
-   imgX=imgY=50, so any off-center crop needs this explicit math instead. */
+   imgX=imgY=50, so any off-center crop needs this explicit math instead.
+   The offset is clamped so the image always covers the container, even if
+   the container's ratio changed after the crop point was picked. */
 function applyPreciseCrop(img, container, imgX, imgY, zoom) {
   function place() {
     const Cw = container.offsetWidth, Ch = container.offsetHeight;
@@ -676,8 +678,8 @@ function applyPreciseCrop(img, container, imgX, imgY, zoom) {
     const dW = NW * S, dH = NH * S;
     img.style.width  = dW + 'px';
     img.style.height = dH + 'px';
-    img.style.left   = (Cw / 2 - (imgX / 100) * dW) + 'px';
-    img.style.top    = (Ch / 2 - (imgY / 100) * dH) + 'px';
+    img.style.left   = Math.min(0, Math.max(Cw - dW, Cw / 2 - (imgX / 100) * dW)) + 'px';
+    img.style.top    = Math.min(0, Math.max(Ch - dH, Ch / 2 - (imgY / 100) * dH)) + 'px';
   }
   if (img.complete && img.naturalWidth) place();
   else img.addEventListener('load', place, { once: true });
@@ -1112,7 +1114,7 @@ function applyTotalLineFit() {
   const REF = 100; // px — arbitrary reference size, cancels out in the ratio below
   const probe = document.createElement('div');
   probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;` +
-    `font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-0.03em;font-size:${REF}px`;
+    `font-family:'Space Grotesk',sans-serif;font-weight:${getComputedStyle(el).fontWeight};letter-spacing:-0.03em;font-size:${REF}px`;
   probe.textContent = text;
   document.body.appendChild(probe);
   const naturalWidth = probe.offsetWidth;
