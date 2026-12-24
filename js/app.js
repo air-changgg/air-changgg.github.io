@@ -572,6 +572,8 @@ function initSectionNavHighlight() {
   targets.forEach(t => sectionNavObserver.observe(t));
 }
 
+const SITE_TITLE = 'Air Chang';
+
 function updateNav() {
   document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
   if (location.pathname === '/') initSectionNavHighlight();
@@ -754,6 +756,7 @@ function initHeroV1() {
    which patch their section without rebuilding the hero or losing scroll
    position — see those functions for why. */
 function renderHome() {
+  document.title = SITE_TITLE;
   document.body.classList.remove('nav-dark'); // leaving any dark detail page behind
   curtainProgress = 0; // fresh mount — replay the intro from scratch
   totalCounterShown = false; // fresh mount — replay the counter too
@@ -829,6 +832,9 @@ function buildProjectsSectionHTML() {
   return blocks.map(b => {
     const p    = projects.find(x => x.slug === b.projectSlug);
     const name = p ? p.name     : '';
+    // Mobile-only caption line (see .project-card-sub); skips the
+    // editor's untouched placeholder text.
+    const sub  = p && p.subtitle && p.subtitle !== 'Project Subtitle' ? p.subtitle : '';
     const coverUrl  = p && p.cover ? (isVideoUrl(p.cover) ? coverVideoPosterUrl(p.cover, 1639) : cloudinaryUrl(p.cover, 1639)) : null;
     const phBg      = p ? p.bg : 'var(--bg2)';
     const imgEl     = coverUrl
@@ -840,6 +846,7 @@ function buildProjectsSectionHTML() {
       <div class="project-card-overlay">
         <div class="project-card-info">
           <span class="project-card-name">${name}</span>
+          ${sub ? `<span class="project-card-sub">${sub}</span>` : ''}
         </div>
       </div>`;
 
@@ -2047,6 +2054,7 @@ function renderInfo() {
 function renderDetail(slug) {
   const p = projects.find(x => x.slug === slug);
   if (!p) { renderNotFound(); return; }
+  document.title = `${p.name.replace(/\s+/g, ' ').trim()} — ${SITE_TITLE}`;
   // The sticky top nav sits outside .detail-page entirely (a fixed
   // element in #nav, not a descendant), so it can't pick up the
   // .detail-page.dark scoped color tokens on its own — mirror the
@@ -2288,6 +2296,7 @@ function initGalleryRevealObserver() {
    404
    ============================================= */
 function renderNotFound() {
+  document.title = SITE_TITLE;
   document.body.classList.remove('nav-dark');
   setPage(`
 <div class="page not-found">

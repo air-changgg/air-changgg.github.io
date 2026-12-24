@@ -297,6 +297,9 @@ body.nav-dark .nav-links a { color: #B0AFA8; }
   letter-spacing: 0.06em;
 }
 
+/* Subtitle under the name — only shown in the mobile caption. */
+.project-card-sub { display: none; }
+
 /* Placeholder block inside project card */
 .project-card-ph {
   position: relative;
@@ -1360,7 +1363,25 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
   .info-proj-row {
     gap: 0.75rem;
   }
-  .itr-role { display: none; }
+  .editor-active .itr-role { display: none; }
+
+  /* Browsing: two lines per project (number / name / date, then role +
+     client) instead of five squeezed columns that truncate the client
+     and date. The body prefix outranks editor.js's injected columns;
+     edit mode keeps the single-line grid so its column headers align. */
+  body:not(.editor-active) .info-proj-row {
+    grid-template-columns: 2.75rem auto minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    align-content: center;
+    align-items: baseline;
+  }
+  body:not(.editor-active) .itr-cat  { grid-area: 1 / 1; }
+  body:not(.editor-active) .itr-name { grid-area: 1 / 2 / auto / span 2; white-space: normal; line-height: 1.4; }
+  body:not(.editor-active) .itr-date { grid-area: 1 / 4; }
+  body:not(.editor-active) .itr-role { grid-area: 2 / 2; }
+  body:not(.editor-active) .itr-note { grid-area: 2 / 3 / auto / span 2; }
+  body:not(.editor-active) .itr-role,
+  body:not(.editor-active) .itr-note { font-weight: 400; color: var(--ink2); }
 }
 
 /* =============================================
@@ -3791,7 +3812,36 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
     position: static !important;
     width: 100% !important;
     height: auto !important;
-    aspect-ratio: 16/9;
+    background: transparent;
+  }
+  .project-card-ph { height: auto; aspect-ratio: 16/9; }
+
+  /* Touch screens have no hover, so the name can't live in the hover
+     bar — show it as a permanent caption under the image instead. */
+  .project-block::before { display: none; }
+  .project-card-overlay,
+  .project-block:hover .project-card-overlay {
+    position: static;
+    background: transparent;
+    padding: 0.9rem var(--px) 2.25rem;
+  }
+  .project-card-info {
+    opacity: 1;
+    transform: none;
+  }
+  .project-card-name {
+    font-size: 16px;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+  .project-card-sub {
+    display: block;
+    margin-top: 0.2rem;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink2);
   }
 
   .editor-active .project-block .rh { display: none; }
