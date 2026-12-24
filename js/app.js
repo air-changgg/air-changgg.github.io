@@ -832,6 +832,17 @@ function carouselPrev() { carouselGoto(carouselIdx - 1); }
 /* =============================================
    Projects Section  (free-form canvas)
    ============================================= */
+function isLightColor(hex) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+  if (!m) return false;
+  const [r, g, b] = m.slice(1).map(v => {
+    const c = parseInt(v, 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  // Relative luminance above which black text out-contrasts white
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.24;
+}
+
 function buildProjectsSectionHTML() {
   return blocks.map(b => {
     const p    = projects.find(x => x.slug === b.projectSlug);
@@ -839,6 +850,10 @@ function buildProjectsSectionHTML() {
     // Mobile-only caption line (see .project-card-sub); skips the
     // editor's untouched placeholder text.
     const sub  = p && p.subtitle && p.subtitle !== 'Project Subtitle' ? p.subtitle : '';
+    // Desktop hover: the whole card turns this project's own colour, with
+    // black or white text, whichever reads better on it.
+    const client = p && p.client && p.client !== 'Client' ? p.client : '';
+    const hue    = p ? (p.hoverColor || p.bg) : '';
     const coverUrl  = p && p.cover ? (isVideoUrl(p.cover) ? coverVideoPosterUrl(p.cover, 1639) : cloudinaryUrl(p.cover, 1639)) : null;
     const phBg      = p ? p.bg : 'var(--bg2)';
     const imgEl     = coverUrl
@@ -847,10 +862,11 @@ function buildProjectsSectionHTML() {
 
     const inner = `
       <div class="project-card-ph" style="background:${phBg}">${imgEl}</div>
-      <div class="project-card-overlay">
+      <div class="project-card-overlay" style="--hue:${hue};--on-hue:${isLightColor(hue) ? '#1A1A18' : '#FFFFFF'}">
         <div class="project-card-info">
           <span class="project-card-name">${name}</span>
           ${sub ? `<span class="project-card-sub">${sub}</span>` : ''}
+          ${client || sub ? `<span class="project-card-client">${client || sub}</span>` : ''}
         </div>
       </div>`;
 

@@ -299,7 +299,8 @@ body.nav-dark .nav-links a { color: #B0AFA8; }
 }
 
 /* Subtitle under the name — only shown in the mobile caption. */
-.project-card-sub { display: none; }
+.project-card-sub,
+.project-card-client { display: none; }
 
 /* Placeholder block inside project card */
 .project-card-ph {
@@ -4060,52 +4061,41 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
     background: rgba(18, 18, 16, 0.62);
   }
 
-  /* Projects: image only at rest; on hover (or keyboard focus) the name
-     rises over a soft gradient at the bottom of the image. */
-  .projects-page { padding-top: 5rem; }
+  /* Projects: image only at rest; on hover (or keyboard focus) the whole
+     card becomes the project's own colour, name + client top-left. */
+  .projects-page { padding-top: 4rem; }
   .project-card-overlay,
   .project-block:hover .project-card-overlay {
-    padding: 5rem 1.5rem 1.25rem;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.68), rgba(0, 0, 0, 0));
+    top: 0;
+    align-items: flex-start;
+    padding: 1.5rem;
+    background: var(--hue);
+    color: var(--on-hue);
   }
   .project-card-overlay {
     opacity: 0;
-    transition: opacity 400ms var(--ease);
+    transition: opacity 350ms var(--ease);
   }
-  .project-card-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1.5rem;
-    width: 100%;
-    transform: translateY(10px);
-    transition: opacity 400ms var(--ease), transform 400ms var(--ease);
+  .project-card-info,
+  .project-block:hover .project-card-info {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
   .project-block:hover .project-card-overlay,
   .project-block:focus-visible .project-card-overlay { opacity: 1; }
-  .project-block:focus-visible .project-card-info { opacity: 1; transform: none; }
   .project-block:hover::before { background: none; }
   .project-card-name,
-  .project-card-sub {
-    font-family: 'Space Grotesk', var(--cjk), sans-serif;
-    line-height: 1.5;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-  }
-  .project-card-name {
-    font-size: 16px;
-    font-weight: 500;
-    flex: 0 1 auto;
-  }
-  .project-card-sub {
+  .project-card-client {
     display: block;
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.75);
-    flex: 0 100 auto;
+    font-family: 'Space Grotesk', var(--cjk), sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+    letter-spacing: 0;
+    color: inherit;
   }
+  .project-card-name { font-weight: 500; }
+  .project-card-client { font-size: 14px; }
 
   /* Info */
   .info-page { padding: 7rem var(--edge) 4rem; }
@@ -4114,8 +4104,14 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
   .info-exp-company,
   .info-exp-role,
   .info-exp-period { font-family: 'Space Grotesk', var(--cjk), sans-serif; }
-  .info-total-line-outer { padding: 5rem 0 3rem; }
-  .info-total-line { padding: 0 var(--edge); font-weight: 500; }
+  .info-total-line-outer { padding: 5rem 0 1rem; }
+  .info-total-line {
+    padding: 0 var(--edge);
+    font-size: 26px !important; /* over applyTotalLineFit's full-width size */
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-align: left;
+  }
   .info-proj-table { padding-left: 0; padding-right: 0; }
   body:not(.editor-active) .info-proj-row { max-width: none; justify-content: space-between; }
   .itr-cat, .itr-role, .itr-note, .itr-name, .itr-date {
@@ -4147,6 +4143,12 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
 
 /* Large touch screens (tablets) have no hover — keep the name visible. */
 @media (min-width: 769px) and (hover: none) {
-  .project-card-overlay { opacity: 1; }
-  .project-card-info { opacity: 1; transform: none; }
+  .project-card-overlay,
+  .project-block:hover .project-card-overlay {
+    top: auto;
+    padding: 4rem 1.5rem 1.25rem;
+    opacity: 1;
+    color: #fff;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.68), rgba(0, 0, 0, 0));
+  }
 }
