@@ -791,6 +791,7 @@
   editBtn.addEventListener('click', () => {
     isEditing = !isEditing;
     document.body.classList.toggle('editor-active', isEditing);
+    if (isEditing) ungroupPageTexts(); else groupPageTexts();
     editBtn.classList.toggle('active', isEditing);
     editBtn.innerHTML = isEditing ? '✓ Done' : '✏ Edit';
     // Project pages are laid out differently for visitors (see "PROJECT

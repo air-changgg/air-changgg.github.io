@@ -795,6 +795,7 @@ function renderHome() {
     applyTotalLineFit();
     applyInfoListsOverlapCheck();
     initNameParting();
+    groupPageTexts();
     requestAnimationFrame(() => {
       const target = pendingScrollTarget;
       pendingScrollTarget = null;
@@ -872,6 +873,7 @@ function renderProjects() {
   if (!canvas) { renderHome(); return; }
   canvas.innerHTML = buildProjectsSectionHTML();
   requestAnimationFrame(applyBlockPositions);
+  groupPageTexts();
 }
 
 /* Card hover — a small echo of the hero's text cloth: the project's own
@@ -1301,11 +1303,11 @@ function wordUnits(text) {
   const units = [];
   let glue = false; // the next segment belongs to an opening bracket
   for (const { segment, isWordLike } of wordSegmenter.segment(text)) {
-    const space = /^\s+$/.test(segment);
+    const space = /^[^\S\u00a0]+$/.test(segment); // a no-break space is not a gap
     const opening = /^[《〈「（(<]$/.test(segment);
     const last = units[units.length - 1];
     const latin = last && /[\x21-\x7e]$/.test(last) && /^[\x21-\x7e]/.test(segment);
-    if (last && !space && !/^\s+$/.test(last) && (glue || latin || (!isWordLike && !opening))) units[units.length - 1] += segment;
+    if (last && !space && !/^[^\S\u00a0]+$/.test(last) && (glue || latin || (!isWordLike && !opening))) units[units.length - 1] += segment;
     else units.push(segment);
     glue = opening;
   }
@@ -1352,28 +1354,58 @@ function splitLetters(el, step) {
    are edited in place as plain text. */
 const partedOnce = new Set();
 let namePartingObserver = null;
-/* Wraps a list name's phrases (split at spaces and separators) so that a
-   name too long for its line breaks between phrases, not mid-word. A
-   separator stays with the phrase it belongs to: "A × B" → "A" / "× B".
-   Only a phrase longer than the whole line wraps inside itself, and then
-   between words, into lines of similar length. */
+/* Decides where a short text (name, credit, label) may wrap, so browsers
+   can't break it mid-word or open a line with punctuation: only between
+   phrases, i.e. at spaces, after "，、｜" and the like, and before an opening
+   bracket. Anything without a letter or digit (×, —) stays at the end of
+   the phrase before it. Only a phrase longer than the whole line wraps
+   inside itself, and then between words. */
 function groupPhrases(el) {
-  const text = el.textContent.trim();
-  const parts = text.match(/[×x&]\s+[^\s｜|]+|[^\s｜|《]+(?:\s*[｜|]|\s+[—–-](?=\s))?|《[^》]*》?|\s+|[｜|]/gu) || [];
-  el.textContent = '';
-  parts.forEach(part => {
-    if (/^\s+$/.test(part)) { el.append(' '); return; }
-    const span = document.createElement('span');
-    span.className = 'phrase';
-    span.append(...wordUnits(part.replace(/\s+/g, '\u00a0')).map(unit => {
-      if (/^\s+$/.test(unit)) return unit;
-      const word = document.createElement('span');
-      word.className = 'wd';
-      word.textContent = unit;
-      return word;
-    }));
-    el.append(span);
+  [...el.childNodes].filter(n => n.nodeType === 3 && n.data.trim()).forEach(node => {
+    const phrases = [];
+    node.data.trim().split(/\s+/).forEach(token => {
+      token.replace(/[｜|∣，、；：。！？‧]+[」』》〉）)]*/gu, '$&\n').replace(/(?=[《〈「『（])/gu, '\n')
+        .replace(/\p{Extended_Pictographic}/u, '\n$&')
+        .split('\n').filter(Boolean).forEach((piece, i) => {
+          const last = phrases[phrases.length - 1];
+          const lone = !/[\p{L}\p{N}]/u.test(piece) || /^x$/i.test(piece);
+          const emoji = /^\p{Extended_Pictographic}/u; // emoji keep to themselves, together
+          if (last && lone && emoji.test(piece) === emoji.test(last.text)) last.text += (i ? '' : '\u00a0') + piece;
+          else phrases.push({ text: piece, space: !i });
+        });
+    });
+    const out = document.createDocumentFragment();
+    phrases.forEach(({ text, space }, i) => {
+      if (i && space) out.append(' ');
+      const span = document.createElement('span');
+      span.className = 'phrase';
+      span.append(...wordUnits(text).map(unit => {
+        const word = document.createElement('span');
+        word.className = 'wd';
+        word.textContent = unit;
+        return word;
+      }));
+      out.append(span);
+    });
+    node.replaceWith(out);
   });
+}
+/* The same for the other short texts on a page. Edit mode gets the plain
+   text back, since its fields are read from and typed into directly. */
+const groupedTexts = new Map();
+function groupPageTexts() {
+  groupedTexts.forEach((_, el) => { if (!el.isConnected) groupedTexts.delete(el); });
+  if (document.body.classList.contains('editor-active')) return;
+  document.querySelectorAll(`.detail-title, .detail-subtitle, .detail-facts dd, .meta-value,
+    .project-card-name, .project-card-client`).forEach(el => {
+    if (el.querySelector('.phrase')) return;
+    groupedTexts.set(el, el.innerHTML);
+    groupPhrases(el);
+  });
+}
+function ungroupPageTexts() {
+  groupedTexts.forEach((html, el) => { el.innerHTML = html; el.removeAttribute('aria-label'); });
+  groupedTexts.clear();
 }
 function initNameParting() {
   namePartingObserver?.disconnect();
@@ -2584,6 +2616,7 @@ function renderDetail(slug) {
   </a>
 </div>`);
 
+  groupPageTexts();
   const moreEl = document.querySelector('.more-text');
   if (moreEl) splitLetters(moreEl, 4);
 
@@ -2591,11 +2624,11 @@ function renderDetail(slug) {
   // where the project list's parted name (see initNameParting) left off.
   const titleEl = document.querySelector('.detail-title');
   if (titleEl && window.innerWidth > 768 && !document.body.classList.contains('editor-active')) {
-    const plain = titleEl.textContent;
+    const plain = titleEl.innerHTML;
     splitLetters(titleEl, 9);
     titleEl.classList.add('parted');
     setTimeout(() => titleEl.classList.remove('parted'), 250);
-    setTimeout(() => { titleEl.textContent = plain; titleEl.removeAttribute('aria-label'); }, 1600);
+    setTimeout(() => { if (!titleEl.querySelector('.ch')) return; titleEl.innerHTML = plain; titleEl.removeAttribute('aria-label'); }, 1600);
   }
   // Tall images sit in the text column instead of filling the page width.
   document.querySelectorAll('.gallery-item:not(.gallery-item-cropped) > img').forEach(img => {
