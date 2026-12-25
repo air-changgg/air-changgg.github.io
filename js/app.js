@@ -1292,14 +1292,30 @@ document.addEventListener('click', e => {
 });
 
 /* Wraps each letter in a span carrying its own parting offset (--dx). */
+/* Splits text into units that must not be broken across lines: words (per
+   the browser's Chinese dictionary, where it has one), with punctuation
+   attached to its word, and runs of spaces. */
+const wordSegmenter = window.Intl?.Segmenter ? new Intl.Segmenter('zh-Hant', { granularity: 'word' }) : null;
+function wordUnits(text) {
+  if (!wordSegmenter) return text.match(/[\x21-\x7e]+|\s+|[^\x21-\x7e\s]/gu) || [];
+  const units = [];
+  let glue = false; // the next segment belongs to an opening bracket
+  for (const { segment, isWordLike } of wordSegmenter.segment(text)) {
+    const space = /^\s+$/.test(segment);
+    const opening = /^[《〈「（(<]$/.test(segment);
+    const last = units[units.length - 1];
+    const latin = last && /[\x21-\x7e]$/.test(last) && /^[\x21-\x7e]/.test(segment);
+    if (last && !space && !/^\s+$/.test(last) && (glue || latin || (!isWordLike && !opening))) units[units.length - 1] += segment;
+    else units.push(segment);
+    glue = opening;
+  }
+  return units;
+}
 function splitLetters(el, step) {
-  const text = el.textContent;
   let i = 0;
-  el.setAttribute('aria-label', text);
-  el.textContent = '';
-  // Latin words stay unbroken; CJK may still wrap between characters.
-  (text.match(/[\x21-\x7e]+|\s+|[^\x21-\x7e\s]/gu) || []).forEach(tok => {
-    if (/^\s+$/.test(tok)) { el.append(tok); i++; return; }
+  el.setAttribute('aria-label', el.textContent);
+  const split = box => wordUnits(box.textContent).map(tok => {
+    if (/^\s+$/.test(tok)) { i++; return tok; }
     const word = document.createElement('span');
     word.className = 'wd';
     word.setAttribute('aria-hidden', 'true');
@@ -1310,8 +1326,16 @@ function splitLetters(el, step) {
       ch.dataset.i = i++;
       word.append(ch);
     }
-    el.append(word);
+    return word;
   });
+  // Phrases (see groupPhrases) are kept; their letters are split inside.
+  if (el.querySelector('.phrase')) {
+    [...el.childNodes].forEach(n => {
+      if (n.nodeType === 1) n.replaceChildren(...split(n)); else i++;
+    });
+  } else {
+    el.replaceChildren(...split(el));
+  }
   // Offsets restart on every wrapped line so each keeps its left edge.
   let top = null, first = 0;
   el.querySelectorAll('.wd').forEach(word => {
@@ -1328,6 +1352,29 @@ function splitLetters(el, step) {
    are edited in place as plain text. */
 const partedOnce = new Set();
 let namePartingObserver = null;
+/* Wraps a list name's phrases (split at spaces and separators) so that a
+   name too long for its line breaks between phrases, not mid-word. A
+   separator stays with the phrase it belongs to: "A × B" → "A" / "× B".
+   Only a phrase longer than the whole line wraps inside itself, and then
+   between words, into lines of similar length. */
+function groupPhrases(el) {
+  const text = el.textContent.trim();
+  const parts = text.match(/[×x&]\s+[^\s｜|]+|[^\s｜|《]+(?:\s*[｜|]|\s+[—–-](?=\s))?|《[^》]*》?|\s+|[｜|]/gu) || [];
+  el.textContent = '';
+  parts.forEach(part => {
+    if (/^\s+$/.test(part)) { el.append(' '); return; }
+    const span = document.createElement('span');
+    span.className = 'phrase';
+    span.append(...wordUnits(part.replace(/\s+(?=[—–-]$)/, '\u00a0')).map(unit => {
+      if (/^\s+$/.test(unit)) return unit;
+      const word = document.createElement('span');
+      word.className = 'wd';
+      word.textContent = unit;
+      return word;
+    }));
+    el.append(span);
+  });
+}
 function initNameParting() {
   namePartingObserver?.disconnect();
   if (document.body.classList.contains('editor-active')) return;
@@ -1346,6 +1393,9 @@ function initNameParting() {
       }, 500 + n++ * 130);
     });
   }, { rootMargin: '0px 0px -12% 0px' });
+  document.querySelectorAll('.info-page .itr-name, .info-page .info-exp-company').forEach(el => {
+    if (!el.querySelector('.phrase')) groupPhrases(el);
+  });
   document.querySelectorAll('.info-page [data-proj-link]').forEach(row => {
     const el = row.querySelector('.itr-name, .info-exp-company');
     if (!el || el.querySelector('.ch')) return;
@@ -2438,8 +2488,6 @@ function renderDetail(slug) {
     ['類別', p.category],
     ['參與範圍', roles.join('、')],
     ['得獎', awards.join('<br>')],
-    ['更多', !p.linkHidden && p.linkUrl
-      ? `<a href="${p.linkUrl}" target="_blank" rel="noopener noreferrer">${p.linkText || 'Full Project'}</a>` : ''],
   ].filter(([, v]) => v);
   // A solo project's credits would only repeat "my role" — skip them.
   const soloCredit = p.meta.every(m => !m.value || m.value === '張耀中' || m.value === p.client);
@@ -2509,6 +2557,12 @@ function renderDetail(slug) {
     </div>
   </div>
 
+  ${!p.linkHidden && p.linkUrl ? `
+  <a class="detail-more" href="${p.linkUrl}" target="_blank" rel="noopener noreferrer">
+    <span class="more-label">更多</span>
+    <span class="more-text">${p.linkText || 'Full Project'}</span>
+  </a>` : ''}
+
   <nav class="detail-nav">
     <div class="detail-nav-item" onclick="navigate('/projects/${prev.slug}')" tabindex="0">
       <span class="nav-dir">← Previous</span>
@@ -2529,6 +2583,9 @@ function renderDetail(slug) {
     </div></div>
   </a>
 </div>`);
+
+  const moreEl = document.querySelector('.more-text');
+  if (moreEl) splitLetters(moreEl, 4);
 
   // The title arrives with its letters apart and closes up — picking up
   // where the project list's parted name (see initNameParting) left off.
