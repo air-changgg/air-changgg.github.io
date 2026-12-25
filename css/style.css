@@ -947,8 +947,8 @@ body.nav-dark .nav-links a { color: #B0AFA8; }
 .info-proj-row:last-of-type::after { display: none; }
 
 /* Rows with a configured project link (see .itr-link-btn) navigate to
-   that project's page in normal browsing. A small arrow marks them, and
-   hovering one quiets every other row. Rows with no link stay inert.
+   that project's page in normal browsing; hovering one quiets every
+   other row. Rows with no link stay inert.
    Disabled in edit mode, where a row click means drag-reorder / inline
    cell editing instead — see the delegated listener in app.js. */
 .info-proj-row[data-proj-link] { cursor: pointer; }
@@ -969,20 +969,14 @@ body:not(.editor-active) .info-proj-row {
 /* Rules only between years, not between every row */
 body:not(.editor-active) .info-proj-row::after { display: none; }
 body:not(.editor-active) .info-proj-row.itr-year-start { border-top: 1px solid var(--border); }
-body:not(.editor-active) .info-proj-row[data-proj-link] .itr-name::after {
-  content: '↗';
-  display: inline-block;
-  margin-left: 0.5em;
-  font-size: 0.85em;
-  color: var(--ink3);
-  transition: transform 250ms var(--ease), color 250ms var(--ease);
-}
+/* Rows without a project page step back to grey; the ones in full black
+   are the ones that open. */
+body:not(.editor-active) .info-proj-row:not([data-proj-link]) .itr-name,
+body:not(.editor-active) .info-proj-row:not([data-proj-link]) .itr-role,
+body:not(.editor-active) .info-proj-row:not([data-proj-link]) .itr-note,
+body:not(.editor-active) .info-proj-row:not([data-proj-link]) .itr-date { color: #85857d; font-weight: 400; }
 @media (hover: hover) {
   body:not(.editor-active) .info-proj-table:has(.info-proj-row[data-proj-link]:hover) .info-proj-row:not(:hover) { opacity: 0.28; }
-  body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-name::after {
-    color: var(--accent);
-    transform: translate(2px, -2px);
-  }
 }
 
 /* Drag handle sits outside the grid (same pattern already used for
@@ -4165,20 +4159,8 @@ body:not(.editor-active) .info-exp-company { font-size: 15.75px; font-weight: 50
 body:not(.editor-active) .info-exp-role   { grid-area: 2 / 1; font-size: 13.65px; }
 body:not(.editor-active) .info-exp-period { grid-area: 1 / 2; font-size: 13.65px; color: var(--ink); }
 body:not(.editor-active) .info-exp-row[data-proj-link] { cursor: pointer; }
-body:not(.editor-active) .info-exp-row[data-proj-link] .info-exp-company::after {
-  content: '↗';
-  display: inline-block;
-  margin-left: 0.5em;
-  font-size: 0.85em;
-  color: var(--ink3);
-  transition: transform 250ms var(--ease), color 250ms var(--ease);
-}
 @media (hover: hover) {
   body:not(.editor-active) .info-section:has(.info-exp-row[data-proj-link]:hover) .info-exp-row:not(:hover) { opacity: 0.28; }
-  body:not(.editor-active) .info-exp-row[data-proj-link]:hover .info-exp-company::after {
-    color: var(--accent);
-    transform: translate(2px, -2px);
-  }
 }
 @media (max-width: 768px) {
   body:not(.editor-active) .info-lists-row { padding-left: 15px; padding-right: 15px; }
