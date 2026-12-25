@@ -794,6 +794,7 @@ function renderHome() {
     applyProjRowLineOffset();
     applyTotalLineFit();
     applyInfoListsOverlapCheck();
+    initNameParting();
     requestAnimationFrame(() => {
       const target = pendingScrollTarget;
       pendingScrollTarget = null;
@@ -1290,6 +1291,66 @@ document.addEventListener('click', e => {
   router.navigate(`/projects/${row.dataset.projLink}`);
 });
 
+/* Names that open a project page part their letters — the hero's "push the
+   text aside" idea at list size — instead of carrying an arrow, underline
+   or colour. It plays once as the row scrolls into view (the only cue a
+   touch screen gets) and holds open while hovered. Letters move by
+   transform only, so nothing reflows. Skipped in edit mode, where names
+   are edited in place as plain text. */
+const partedOnce = new Set();
+let namePartingObserver = null;
+function initNameParting() {
+  namePartingObserver?.disconnect();
+  if (document.body.classList.contains('editor-active')) return;
+  const small = window.innerWidth <= 768;
+  namePartingObserver = new IntersectionObserver(entries => {
+    let n = 0;
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      namePartingObserver.unobserve(en.target);
+      const key = en.target.dataset.partKey;
+      if (partedOnce.has(key)) return;
+      partedOnce.add(key);
+      setTimeout(() => {
+        en.target.classList.add('parted');
+        setTimeout(() => en.target.classList.remove('parted'), 700);
+      }, 500 + n++ * 130);
+    });
+  }, { rootMargin: '0px 0px -12% 0px' });
+  document.querySelectorAll('.info-page [data-proj-link]').forEach(row => {
+    const el = row.querySelector('.itr-name, .info-exp-company');
+    if (!el || el.querySelector('.ch')) return;
+    const text = el.textContent;
+    const step = Math.min(small ? 1.6 : 3, (small ? 14 : 42) / [...text].length);
+    let i = 0;
+    el.setAttribute('aria-label', text);
+    el.textContent = '';
+    // Latin words stay unbroken; CJK may still wrap between characters.
+    (text.match(/[\x21-\x7e]+|\s+|[^\x21-\x7e\s]/gu) || []).forEach(tok => {
+      if (/^\s+$/.test(tok)) { el.append(tok); i++; return; }
+      const word = document.createElement('span');
+      word.className = 'wd';
+      word.setAttribute('aria-hidden', 'true');
+      for (const c of tok) {
+        const ch = document.createElement('span');
+        ch.className = 'ch';
+        ch.textContent = c;
+        ch.dataset.i = i++;
+        word.append(ch);
+      }
+      el.append(word);
+    });
+    // Offsets restart on every wrapped line so each keeps its left edge.
+    let top = null, first = 0;
+    el.querySelectorAll('.wd').forEach(word => {
+      if (word.offsetTop !== top) { top = word.offsetTop; first = +word.firstChild.dataset.i; }
+      [...word.children].forEach(ch => ch.style.setProperty('--dx', ((ch.dataset.i - first) * step).toFixed(1) + 'px'));
+    });
+    row.dataset.partKey = (row.dataset.projIdx ?? 'a' + row.dataset.awardIdx);
+    namePartingObserver.observe(row);
+  });
+}
+
 /* Small cover-image preview that follows the cursor while hovering a
    linked project-list row — a lightweight visual hint of which project
    the row points to, without clicking through. One shared floating
@@ -1364,7 +1425,7 @@ document.addEventListener('mousemove', e => {
     if (nameEl) {
       const text = document.createRange();
       text.selectNodeContents(nameEl);
-      if (text.getBoundingClientRect().right + 40 > x) {
+      if (text.getBoundingClientRect().right + 60 > x) {
         const rr = row.getBoundingClientRect();
         y = rr.bottom + el.offsetHeight + 16 < window.innerHeight
           ? rr.bottom : rr.top - el.offsetHeight;
@@ -2260,6 +2321,7 @@ function renderInfo() {
   requestAnimationFrame(applyInfoHeaderPositions);
   requestAnimationFrame(applyProjRowLineOffset);
   requestAnimationFrame(applyTotalLineFit);
+  requestAnimationFrame(initNameParting);
   requestAnimationFrame(applyInfoListsOverlapCheck);
 
   // Newly-revealed rows (see .itr-row-reveal) start hidden; flip them to

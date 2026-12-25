@@ -970,6 +970,10 @@ body:not(.editor-active) .info-proj-row {
 body:not(.editor-active) .info-proj-row::after { display: none; }
 body:not(.editor-active) .info-proj-row.itr-year-start { border-top: 1px solid var(--border); }
 
+@media (hover: hover) {
+  body:not(.editor-active) .info-proj-table:has(.info-proj-row[data-proj-link]:hover) .info-proj-row:not(:hover) { opacity: 0.28; }
+}
+
 /* Drag handle sits outside the grid (same pattern already used for
    .info-exp-row .itr-handle) so the columns start at the exact same
    spot whether or not it's showing — it used to be the grid's own
@@ -4187,7 +4191,7 @@ body:not(.editor-active) .detail-facts {
 .detail-facts > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); padding: 0.3rem 0; }
 .detail-facts dt { color: var(--ink2); }
 .detail-facts dd { margin: 0; color: var(--ink); }
-.detail-facts a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.detail-facts a { font-weight: 500; transition: color 150ms; }
 .detail-facts a:hover { color: var(--accent); }
 
 body:not(.editor-active) .detail-left { display: contents; }
@@ -4287,4 +4291,15 @@ body:not(.editor-active) .detail-page .project-album {
   body:not(.editor-active) .mobile-outro-wrap { order: 5; padding: 0; }
   body:not(.editor-active) .detail-title { font-size: 24px; }
   body:not(.editor-active) .detail-gallery-list { gap: 0.75rem; }
+}
+
+/* Linked names part their letters (see initNameParting in app.js) */
+.wd { white-space: nowrap; display: inline-block; }
+.ch { display: inline-block; transition: transform 600ms var(--ease); }
+.parted .ch { transform: translateX(var(--dx)); }
+@media (hover: hover) {
+  .info-page [data-proj-link]:hover .ch { transform: translateX(var(--dx)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch { transition: none; transform: none !important; }
 }
