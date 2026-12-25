@@ -956,7 +956,7 @@ function renderProjects() {
 
   document.addEventListener('pointerover', e => {
     if (e.pointerType !== 'mouse') return;
-    const next = e.target.closest?.('.project-block') || null;
+    const next = e.target.closest?.('.project-block, .next-card') || null;
     if (next === block) return;
     stop();
     if (!next || !canHover.matches || document.body.classList.contains('editor-active')) return;
@@ -1291,6 +1291,35 @@ document.addEventListener('click', e => {
   router.navigate(`/projects/${row.dataset.projLink}`);
 });
 
+/* Wraps each letter in a span carrying its own parting offset (--dx). */
+function splitLetters(el, step) {
+  const text = el.textContent;
+  let i = 0;
+  el.setAttribute('aria-label', text);
+  el.textContent = '';
+  // Latin words stay unbroken; CJK may still wrap between characters.
+  (text.match(/[\x21-\x7e]+|\s+|[^\x21-\x7e\s]/gu) || []).forEach(tok => {
+    if (/^\s+$/.test(tok)) { el.append(tok); i++; return; }
+    const word = document.createElement('span');
+    word.className = 'wd';
+    word.setAttribute('aria-hidden', 'true');
+    for (const c of tok) {
+      const ch = document.createElement('span');
+      ch.className = 'ch';
+      ch.textContent = c;
+      ch.dataset.i = i++;
+      word.append(ch);
+    }
+    el.append(word);
+  });
+  // Offsets restart on every wrapped line so each keeps its left edge.
+  let top = null, first = 0;
+  el.querySelectorAll('.wd').forEach(word => {
+    if (word.offsetTop !== top) { top = word.offsetTop; first = +word.firstChild.dataset.i; }
+    [...word.children].forEach(ch => ch.style.setProperty('--dx', ((ch.dataset.i - first) * step).toFixed(1) + 'px'));
+  });
+}
+
 /* Names that open a project page part their letters — the hero's "push the
    text aside" idea at list size — instead of carrying an arrow, underline
    or colour. It plays once as the row scrolls into view (the only cue a
@@ -1320,32 +1349,7 @@ function initNameParting() {
   document.querySelectorAll('.info-page [data-proj-link]').forEach(row => {
     const el = row.querySelector('.itr-name, .info-exp-company');
     if (!el || el.querySelector('.ch')) return;
-    const text = el.textContent;
-    const step = Math.min(small ? 1.6 : 3, (small ? 14 : 42) / [...text].length);
-    let i = 0;
-    el.setAttribute('aria-label', text);
-    el.textContent = '';
-    // Latin words stay unbroken; CJK may still wrap between characters.
-    (text.match(/[\x21-\x7e]+|\s+|[^\x21-\x7e\s]/gu) || []).forEach(tok => {
-      if (/^\s+$/.test(tok)) { el.append(tok); i++; return; }
-      const word = document.createElement('span');
-      word.className = 'wd';
-      word.setAttribute('aria-hidden', 'true');
-      for (const c of tok) {
-        const ch = document.createElement('span');
-        ch.className = 'ch';
-        ch.textContent = c;
-        ch.dataset.i = i++;
-        word.append(ch);
-      }
-      el.append(word);
-    });
-    // Offsets restart on every wrapped line so each keeps its left edge.
-    let top = null, first = 0;
-    el.querySelectorAll('.wd').forEach(word => {
-      if (word.offsetTop !== top) { top = word.offsetTop; first = +word.firstChild.dataset.i; }
-      [...word.children].forEach(ch => ch.style.setProperty('--dx', ((ch.dataset.i - first) * step).toFixed(1) + 'px'));
-    });
+    splitLetters(el, Math.min(small ? 1.6 : 3, (small ? 14 : 42) / [...el.textContent].length));
     row.dataset.partKey = (row.dataset.projIdx ?? 'a' + row.dataset.awardIdx);
     namePartingObserver.observe(row);
   });
@@ -2392,7 +2396,7 @@ function renderDetail(slug) {
     </div>`;
     }
     return g.ratio ? `
-    <div class="gallery-item gallery-item-cropped" data-gallery-id="${g.id}" style="aspect-ratio:${g.ratio};--r:${g.ratio}">
+    <div class="gallery-item gallery-item-cropped${g.ratio < 1.3 ? ' is-tall' : ''}" data-gallery-id="${g.id}" style="aspect-ratio:${g.ratio};--r:${g.ratio}">
       <img class="gi-crop-img" src="${cloudinaryUrl(g.url, 1800)}" draggable="false">
     </div>` : `
     <div class="gallery-item" data-gallery-id="${g.id}">
@@ -2515,7 +2519,32 @@ function renderDetail(slug) {
       <span class="nav-proj">${next.name}</span>
     </div>
   </nav>
+
+  <a class="next-card" href="/projects/${next.slug}" data-link>
+    ${next.cover ? `<img src="${isVideoUrl(next.cover) ? coverVideoPosterUrl(next.cover, 1800) : cloudinaryUrl(next.cover, 1800)}" alt="" loading="lazy">` : ''}
+    <div class="project-card-overlay"><div class="project-card-info">
+      <span class="next-label">下一件作品</span>
+      <span class="project-card-name">${next.name}</span>
+      <span class="project-card-client">${next.client || next.subtitle || ''}</span>
+    </div></div>
+  </a>
 </div>`);
+
+  // The title arrives with its letters apart and closes up — picking up
+  // where the project list's parted name (see initNameParting) left off.
+  const titleEl = document.querySelector('.detail-title');
+  if (titleEl && window.innerWidth > 768 && !document.body.classList.contains('editor-active')) {
+    const plain = titleEl.textContent;
+    splitLetters(titleEl, 9);
+    titleEl.classList.add('parted');
+    setTimeout(() => titleEl.classList.remove('parted'), 250);
+    setTimeout(() => { titleEl.textContent = plain; titleEl.removeAttribute('aria-label'); }, 1600);
+  }
+  // Tall images sit in the text column instead of filling the page width.
+  document.querySelectorAll('.gallery-item:not(.gallery-item-cropped) > img').forEach(img => {
+    const mark = () => img.parentElement.classList.toggle('is-tall', img.naturalWidth / img.naturalHeight < 1.3);
+    if (img.complete && img.naturalWidth) mark(); else img.addEventListener('load', mark, { once: true });
+  });
 
   requestAnimationFrame(() => {
     applyOutroPositions(p);
