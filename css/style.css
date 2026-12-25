@@ -4061,16 +4061,18 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
     background: rgba(18, 18, 16, 0.62);
   }
 
-  /* Projects: image only at rest; on hover (or keyboard focus) the whole
-     card becomes the project's own colour, name + client top-left. */
+  /* Projects: image only at rest; on hover (or keyboard focus) the photo
+     dims, name + client appear bottom-left, and the project's own text
+     curtain falls over it (see initCardCurtain in app.js). */
   .projects-page { padding-top: 4rem; }
   .project-card-overlay,
   .project-block:hover .project-card-overlay {
     top: 0;
-    align-items: flex-start;
+    align-items: flex-end;
     padding: 1.5rem;
-    background: var(--hue);
-    color: var(--on-hue);
+    background: radial-gradient(circle at var(--mx, -999px) var(--my, -999px),
+      rgba(18, 18, 16, 0) 70px, rgba(18, 18, 16, 0.6) 170px);
+    color: #fff;
   }
   .project-card-overlay {
     opacity: 0;
@@ -4085,12 +4087,20 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
   .project-block:hover .project-card-overlay,
   .project-block:focus-visible .project-card-overlay { opacity: 1; }
   .project-block:hover::before { background: none; }
+  .card-curtain {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .project-card-info { position: relative; text-shadow: 0 0 12px rgba(0, 0, 0, 0.55); }
   .project-card-name,
   .project-card-client {
     display: block;
     font-family: 'Space Grotesk', var(--cjk), sans-serif;
-    font-size: 17px;
-    line-height: 1.5;
+    font-size: 20px;
+    line-height: 1.4;
     letter-spacing: 0;
     color: inherit;
   }

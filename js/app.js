@@ -832,17 +832,6 @@ function carouselPrev() { carouselGoto(carouselIdx - 1); }
 /* =============================================
    Projects Section  (free-form canvas)
    ============================================= */
-function isLightColor(hex) {
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
-  if (!m) return false;
-  const [r, g, b] = m.slice(1).map(v => {
-    const c = parseInt(v, 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  // Relative luminance above which black text out-contrasts white
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.24;
-}
-
 function buildProjectsSectionHTML() {
   return blocks.map(b => {
     const p    = projects.find(x => x.slug === b.projectSlug);
@@ -850,10 +839,7 @@ function buildProjectsSectionHTML() {
     // Mobile-only caption line (see .project-card-sub); skips the
     // editor's untouched placeholder text.
     const sub  = p && p.subtitle && p.subtitle !== 'Project Subtitle' ? p.subtitle : '';
-    // Desktop hover: the whole card turns this project's own colour, with
-    // black or white text, whichever reads better on it.
     const client = p && p.client && p.client !== 'Client' ? p.client : '';
-    const hue    = p ? (p.hoverColor || p.bg) : '';
     const coverUrl  = p && p.cover ? (isVideoUrl(p.cover) ? coverVideoPosterUrl(p.cover, 1639) : cloudinaryUrl(p.cover, 1639)) : null;
     const phBg      = p ? p.bg : 'var(--bg2)';
     const imgEl     = coverUrl
@@ -862,7 +848,7 @@ function buildProjectsSectionHTML() {
 
     const inner = `
       <div class="project-card-ph" style="background:${phBg}">${imgEl}</div>
-      <div class="project-card-overlay" style="--hue:${hue};--on-hue:${isLightColor(hue) ? '#1A1A18' : '#FFFFFF'}">
+      <div class="project-card-overlay">
         <div class="project-card-info">
           <span class="project-card-name">${name}</span>
           ${sub ? `<span class="project-card-sub">${sub}</span>` : ''}
@@ -886,6 +872,112 @@ function renderProjects() {
   canvas.innerHTML = buildProjectsSectionHTML();
   requestAnimationFrame(applyBlockPositions);
 }
+
+/* Card hover — a small echo of the hero's text cloth: the project's own
+   name and client, woven into rows of characters, drop over the photo as
+   a curtain, and the pointer pushes them aside to reveal the image. One
+   canvas is shared by all cards and only animates while a card is
+   hovered. Mouse-only; touch layouts show the name permanently (CSS). */
+(function initCardCurtain() {
+  const canHover = window.matchMedia('(hover: hover) and (min-width: 769px)');
+  const calm     = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const ROW_H = 22, SIZE = 12, RADIUS = 130, DROP_MS = 520;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'card-curtain';
+  const ctx = canvas.getContext('2d');
+  let block = null, chars = [], raf = 0, startAt = 0, mx = -1e4, my = -1e4;
+
+  function weave() {
+    const w = block.offsetWidth, h = block.offsetHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = `500 ${SIZE}px "Space Grotesk", "PingFang TC", "Noto Sans TC", sans-serif`;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff';
+
+    // Emoji are dropped: in rows of small type they only read as noise.
+    const clean = sel => (block.querySelector(sel)?.textContent || '')
+      .replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/\s+/g, ' ').trim();
+    const unit = [...([clean('.project-card-name'), clean('.project-card-client')]
+      .filter(Boolean).join(' · ') + ' · ')];
+    const adv = unit.map(c => ctx.measureText(c).width + 5);
+
+    // Leave the corner holding the real, readable title clear.
+    const box = block.getBoundingClientRect();
+    const t = block.querySelector('.project-card-info').getBoundingClientRect();
+    const clear = { r: t.right - box.left + 18, t: t.top - box.top - 14 };
+
+    chars = [];
+    const rows = Math.ceil(h / ROW_H);
+    let k = 0;
+    for (let j = 0; j < rows; j++) {
+      const y = (j + 0.5) * h / rows;
+      for (let x = 8; x < w - 8; k++) {
+        const c = unit[k % unit.length], a = adv[k % unit.length];
+        if (c !== ' ' && !(x < clear.r && y > clear.t)) {
+          chars.push({ c, x, y, dx: 0, dy: 0, delay: (j / rows) * DROP_MS + Math.random() * 90 });
+        }
+        x += a;
+      }
+    }
+  }
+
+  function draw(now) {
+    if (!block || !canvas.isConnected) { stop(); return; }
+    raf = requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const p of chars) {
+      const t = calm.matches ? 1 : Math.min(1, Math.max(0, (now - startAt - p.delay) / 260));
+      if (!t) continue;
+      let tx = 0, ty = 0;
+      if (!calm.matches) {
+        const vx = p.x - mx, vy = p.y - my, d = Math.hypot(vx, vy) || 1;
+        if (d < RADIUS) {
+          const push = (RADIUS - d) * 0.9;
+          tx = vx / d * push;
+          ty = vy / d * push;
+        }
+      }
+      p.dx += (tx - p.dx) * 0.14;
+      p.dy += (ty - p.dy) * 0.14;
+      ctx.globalAlpha = 0.62 * t;
+      ctx.fillText(p.c, p.x + p.dx, p.y + p.dy - (1 - t) * 14);
+    }
+  }
+
+  function stop() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    block = null;
+  }
+
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const next = e.target.closest?.('.project-block') || null;
+    if (next === block) return;
+    stop();
+    if (!next || !canHover.matches || document.body.classList.contains('editor-active')) return;
+    const overlay = next.querySelector('.project-card-overlay');
+    if (!overlay) return;
+    block = next;
+    mx = my = -1e4;
+    overlay.prepend(canvas);
+    weave();
+    startAt = performance.now();
+    raf = requestAnimationFrame(draw);
+  });
+  document.addEventListener('pointermove', e => {
+    if (!block) return;
+    const r = block.getBoundingClientRect();
+    mx = e.clientX - r.left;
+    my = e.clientY - r.top;
+    // The dimming opens up around the pointer too (see the CSS gradient).
+    canvas.parentElement.style.setProperty('--mx', mx + 'px');
+    canvas.parentElement.style.setProperty('--my', my + 'px');
+  }, { passive: true });
+})();
 
 /* Compute pixel positions from fractions and update DOM */
 function applyBlockPositions() {
