@@ -1365,7 +1365,7 @@ function groupPhrases(el) {
     if (/^\s+$/.test(part)) { el.append(' '); return; }
     const span = document.createElement('span');
     span.className = 'phrase';
-    span.append(...wordUnits(part.replace(/\s+(?=[—–-]$)/, '\u00a0')).map(unit => {
+    span.append(...wordUnits(part.replace(/\s+/g, '\u00a0')).map(unit => {
       if (/^\s+$/.test(unit)) return unit;
       const word = document.createElement('span');
       word.className = 'wd';

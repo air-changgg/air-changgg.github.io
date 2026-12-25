@@ -4117,7 +4117,9 @@ body:not(.editor-active) .info-proj-row.itr-year-start { border-top: 1px solid v
    drag handles are built around. */
 body:not(.editor-active) .info-proj-table::after { display: none; }
 body:not(.editor-active) .info-lists-row { display: block; padding-top: 1.5rem; }
-body:not(.editor-active) .info-lists-row > .info-section {
+/* :nth-child(n) only outranks the edit layout's :first-child border, which
+   doubled up with the next section's top rule */
+body:not(.editor-active) .info-lists-row > .info-section:nth-child(n) {
   position: relative;
   width: auto;
   max-width: none;
@@ -4311,7 +4313,9 @@ body:not(.editor-active) .detail-page .project-album {
   body:not(.editor-active) .detail-gallery-list { gap: 0.75rem; }
 }
 
-.phrase { display: inline-block; max-width: 100%; text-wrap: balance; }
+/* inline-table, not inline-block: a phrase that wraps then lines up with
+   its row by its first line instead of its last */
+.phrase { display: inline-table; max-width: 100%; text-wrap: balance; }
 /* Names in credits and facts wrap after "、", never inside a name */
 body:not(.editor-active) .meta-value,
 body:not(.editor-active) .detail-facts dd,
