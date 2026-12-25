@@ -263,7 +263,7 @@ function initTotalCounterObserver() {
    the rest — resets to collapsed on a fresh page load (see renderHome).
    Always fully expanded while editing, so nothing is hidden from the
    person managing the list. */
-const PROJ_LIST_COLLAPSE_COUNT = 5;
+const PROJ_LIST_COLLAPSE_COUNT = 7;
 let projListExpanded = false;
 // Set right before the one renderInfo() call that should animate the
 // newly-revealed rows in — consumed (reset) by buildInfoSectionHTML the
@@ -1353,8 +1353,25 @@ document.addEventListener('mousemove', e => {
       });
     }
     const el = ensureProjHoverPreviewEl();
-    el.style.left = (e.clientX + 18) + 'px';
-    el.style.top  = (e.clientY - 18) + 'px';
+    // Sits in the empty space between the name and role columns so it never
+    // covers the names being scanned; only its height follows the cursor.
+    const role = row.querySelector('.itr-role, .itr-note, .itr-date');
+    const x = role ? role.getBoundingClientRect().left - el.offsetWidth - 48 : e.clientX + 18;
+    let y = e.clientY - el.offsetHeight / 2;
+    // On narrower windows a long name reaches into that space: drop the
+    // image below its row (or above, near the bottom) instead.
+    const nameEl = row.querySelector('.itr-name');
+    if (nameEl) {
+      const text = document.createRange();
+      text.selectNodeContents(nameEl);
+      if (text.getBoundingClientRect().right + 40 > x) {
+        const rr = row.getBoundingClientRect();
+        y = rr.bottom + el.offsetHeight + 16 < window.innerHeight
+          ? rr.bottom : rr.top - el.offsetHeight;
+      }
+    }
+    el.style.left = Math.max(16, x) + 'px';
+    el.style.top  = Math.max(navHeightPx() + 8, Math.min(window.innerHeight - el.offsetHeight - 16, y)) + 'px';
   } else if (projHoverRow) {
     projHoverRow = null;
     projHoverPreviewEl?.classList.remove('visible');
@@ -2110,7 +2127,12 @@ function buildInfoSectionHTML() {
     ${(() => {
       const editingNow = document.body.classList.contains('editor-active');
       const showAll = projListExpanded || editingNow;
-      const visible = showAll ? order : order.slice(0, PROJ_LIST_COLLAPSE_COUNT);
+      // Visitors get an index grouped by year, newest first; edit mode keeps
+      // the hand-dragged order (and the number column) it has always had.
+      const dateOf = i => String(portfolioItems[i].date || '');
+      const sorted = editingNow ? order
+        : [...order].sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
+      const visible = showAll ? sorted : sorted.slice(0, PROJ_LIST_COLLAPSE_COUNT);
       const isCollapsed = !showAll && order.length > visible.length;
       // Only animate the newly-revealed rows the one time this render is
       // the direct result of clicking "+" — consumed immediately so it
@@ -2118,20 +2140,21 @@ function buildInfoSectionHTML() {
       const animateExpand = projListJustExpanded && showAll;
       projListJustExpanded = false;
       const rowsHtml = visible.map((origIdx, i) => { const p = portfolioItems[origIdx];
-        const fade = isCollapsed && i === visible.length - 1 ? ' itr-row-fade' : '';
+        const year = dateOf(origIdx).slice(0, 4);
+        const newYear = i === 0 || dateOf(visible[i - 1]).slice(0, 4) !== year;
         const reveal = animateExpand && i >= PROJ_LIST_COLLAPSE_COUNT ? ' itr-row-reveal' : '';
         const delay = reveal ? ` style="transition-delay:${(i - PROJ_LIST_COLLAPSE_COUNT) * 35}ms"` : '';
         return `
-    <div class="info-proj-row${fade}${reveal}" data-proj-idx="${origIdx}"${p.linkSlug ? ` data-proj-link="${p.linkSlug}"` : ''}${delay}>
+    <div class="info-proj-row${newYear ? ' itr-year-start' : ''}${reveal}" data-proj-idx="${origIdx}"${p.linkSlug ? ` data-proj-link="${p.linkSlug}"` : ''}${delay}>
       <span class="itr-handle">⋮⋮</span>
+      <span class="itr-year">${newYear ? year : ''}</span>
       ${projColOrder.filter(k => !projHiddenCols.includes(k)).map(k => `<span class="itr-${k}">${p[k] ?? ''}</span>`).join('')}
       <div class="itr-row-actions"></div>
-      ${fade ? '<div class="itr-fade-overlay"></div>' : ''}
     </div>`; }).join('');
       const expandHtml = isCollapsed
-        ? `<button class="itr-expand-btn" onclick="expandProjList()" title="顯示全部 ${order.length} 個專案" aria-label="顯示全部 ${order.length} 個專案">+</button>`
+        ? `<button class="itr-expand-btn" onclick="expandProjList()" title="顯示全部 ${order.length} 個專案" aria-label="顯示全部 ${order.length} 個專案">全部 ${order.length} 件 +</button>`
         : (projListExpanded && !editingNow
-          ? `<button class="itr-expand-btn itr-collapse-btn" onclick="collapseProjList()" title="收合專案列表" aria-label="收合專案列表">−</button>`
+          ? `<button class="itr-expand-btn itr-collapse-btn" onclick="collapseProjList()" title="收合專案列表" aria-label="收合專案列表">收合 −</button>`
           : '');
       return rowsHtml + expandHtml;
     })()}

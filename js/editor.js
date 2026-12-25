@@ -821,9 +821,14 @@
       clearGuides();
       document.getElementById('info-text-editor')?.remove();
       document.querySelectorAll('.itr-cat,.itr-note,.itr-role,.itr-name,.itr-date,.itr-head-label,.info-exp-company,.info-exp-role,.info-exp-period').forEach(el => { el.contentEditable = 'false'; });
+      if (onHomePage) renderInfo(); // back to the by-year visitor view
       return;
     }
     if (onHomePage) {
+      // Redraw with every row in its hand-dragged order: a drag saves the
+      // order of the rows on screen, so a collapsed or by-year list here
+      // would overwrite it.
+      renderInfo();
       injectFreeformControls();
       injectInfoEditors();
     } else if (onDetailPage) {

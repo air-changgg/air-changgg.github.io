@@ -947,48 +947,42 @@ body.nav-dark .nav-links a { color: #B0AFA8; }
 .info-proj-row:last-of-type::after { display: none; }
 
 /* Rows with a configured project link (see .itr-link-btn) navigate to
-   that project's page in normal browsing — hover flips the row to a
-   top-to-bottom orange-to-white gradient with white text as a click
-   affordance. Rows with no link configured stay inert (no hover state,
-   default cursor). Disabled in edit mode, where a row click means
-   drag-reorder / inline cell editing instead — see the delegated
-   navigation listener in app.js. */
+   that project's page in normal browsing. A small arrow marks them, and
+   hovering one quiets every other row. Rows with no link stay inert.
+   Disabled in edit mode, where a row click means drag-reorder / inline
+   cell editing instead — see the delegated listener in app.js. */
 .info-proj-row[data-proj-link] { cursor: pointer; }
 
-/* Full-bleed to the viewport's edges, same --proj-row-x/--vw-safe
-   technique as .info-proj-row::after (the separator line) — the row's
-   OWN box only spans the inset column content, so painting the gradient
-   as the row's plain `background` (the original approach) stopped at
-   that inset instead of reaching the screen edges. A dedicated ::before
-   keeps this independent of ::after's own job. transform:scaleY (not
-   opacity) is what makes it "grow down from the top" on hover rather
-   than fading in uniformly everywhere at once; z-index:-1 keeps it
-   behind the row's own text (plain in-flow content always paints above
-   a negative-z-index positioned sibling, so the text needs no z-index
-   of its own to stay on top). */
-.info-proj-row[data-proj-link]::before {
-  content: '';
-  position: absolute;
-  left: calc(-1 * var(--proj-row-x, 0px));
-  top: 0;
-  bottom: 0;
-  width: var(--vw-safe, 100vw);
-  background: linear-gradient(to bottom, var(--accent) 0%, var(--accent) 30%, #fff 100%);
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 500ms ease;
-  z-index: -1;
+.itr-year { display: none; }
+body:not(.editor-active) .itr-cat { display: none; }
+body:not(.editor-active) .itr-year {
+  display: block;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: calc(15px * var(--row-scale, 1));
+  font-weight: 500;
+  color: var(--ink);
 }
-body:not(.editor-active) .info-proj-row[data-proj-link]:hover::before {
-  transform: scaleY(1);
+body:not(.editor-active) .info-proj-row {
+  min-height: 0;
+  transition: opacity 250ms var(--ease);
 }
-body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-cat,
-body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-note,
-body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-name,
-body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-role,
-body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
-  color: #fff;
-  transition: color 500ms ease;
+/* Rules only between years, not between every row */
+body:not(.editor-active) .info-proj-row::after { display: none; }
+body:not(.editor-active) .info-proj-row.itr-year-start { border-top: 1px solid var(--border); }
+body:not(.editor-active) .info-proj-row[data-proj-link] .itr-name::after {
+  content: '↗';
+  display: inline-block;
+  margin-left: 0.5em;
+  font-size: 0.85em;
+  color: var(--ink3);
+  transition: transform 250ms var(--ease), color 250ms var(--ease);
+}
+@media (hover: hover) {
+  body:not(.editor-active) .info-proj-table:has(.info-proj-row[data-proj-link]:hover) .info-proj-row:not(:hover) { opacity: 0.28; }
+  body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-name::after {
+    color: var(--accent);
+    transform: translate(2px, -2px);
+  }
 }
 
 /* Drag handle sits outside the grid (same pattern already used for
@@ -1174,63 +1168,21 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
 .editor-active #itr-add-btn,
 .editor-active .itr-add-btn-sec { display: block; }
 
-/* "+" — expands the collapsed project list. Unlike the add-row button
-   above, this is a normal browsing feature, not editor-only. Centered
-   circular icon button; the last visible row's .itr-row-fade gradient
-   (below) is what actually signals "there's more" — the button itself
-   just needs to read as an obvious, minimal "expand" affordance. */
+/* Expands / collapses the project list. A normal browsing feature, not
+   editor-only. */
 .itr-expand-btn {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  margin: -1.5rem auto 0.25rem;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--bg);
-  color: var(--ink2);
-  font-size: 18px;
-  line-height: 1;
+  display: block;
+  margin: 1.25rem 0 0.5rem;
+  padding: 0.5rem 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-family: 'Space Grotesk', var(--cjk), sans-serif;
+  font-size: 14px;
   cursor: pointer;
-  transition: background 150ms, color 150ms, border-color 150ms;
+  transition: color 150ms;
 }
-.itr-expand-btn:not(.itr-collapse-btn) {
-  margin-top: -4rem;
-  background: color-mix(in srgb, var(--bg) 50%, transparent);
-}
-.itr-expand-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-/* Fade the last visible row (5th) into the page background, hinting that
-   more projects continue below the "+" button. A real element
-   (.itr-fade-overlay, added only on this row — see the template) rather
-   than this row's own ::after: ::after is already .info-proj-row's
-   full-bleed separator line, and ::before is the hover-link gradient —
-   only two pseudo-element slots exist per element, so a third visual
-   layer needs a real one. This also used to set overflow:hidden on the
-   row (to contain the old ::after-based fade), which had the side
-   effect of clipping the OTHER full-bleed layers that are deliberately
-   meant to extend past the row's own box — the hover gradient (and the
-   line) stopped short of the viewport edges specifically on this one
-   row, which is what "the gradient doesn't reach the edge until it's
-   expanded" was. */
-.itr-fade-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 0%, var(--bg) 95%);
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 500ms ease;
-}
-/* Hidden on hover — this row's own fade-to-white and the orange hover
-   gradient (.info-proj-row[data-proj-link]::before) both painting at
-   once looked like the white fade was washing out the orange. */
-.info-proj-row:hover .itr-fade-overlay {
-  opacity: 0;
-}
+.itr-expand-btn:hover { color: var(--accent); }
 
 /* Newly-revealed rows after clicking "+" — starts hidden, animates in
    (see renderInfo's double-rAF that adds -in). Each row's inline
@@ -1372,12 +1324,12 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
      and date. The body prefix outranks editor.js's injected columns;
      edit mode keeps the single-line grid so its column headers align. */
   body:not(.editor-active) .info-proj-row {
-    grid-template-columns: 2.75rem auto minmax(0, 1fr) auto;
+    grid-template-columns: 3.4rem auto minmax(0, 1fr) auto;
     gap: 0.25rem 0.75rem;
     align-content: center;
     align-items: baseline;
   }
-  body:not(.editor-active) .itr-cat  { grid-area: 1 / 1; }
+  body:not(.editor-active) .itr-year { grid-area: 1 / 1; }
   body:not(.editor-active) .itr-name { grid-area: 1 / 2 / auto / span 2; white-space: normal; line-height: 1.4; }
   body:not(.editor-active) .itr-date { grid-area: 1 / 4; }
   body:not(.editor-active) .itr-role { grid-area: 2 / 2; }
@@ -4114,7 +4066,7 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
   .info-exp-company,
   .info-exp-role,
   .info-exp-period { font-family: 'Space Grotesk', var(--cjk), sans-serif; }
-  .info-total-line-outer { padding: 5rem 0 1rem; }
+  .info-total-line-outer { padding: 5rem 0 2rem; }
   .info-total-line {
     padding: 0 var(--edge);
     font-size: 26px !important; /* over applyTotalLineFit's full-width size */
@@ -4123,7 +4075,14 @@ body:not(.editor-active) .info-proj-row[data-proj-link]:hover .itr-date {
     text-align: left;
   }
   .info-proj-table { padding-left: 0; padding-right: 0; }
-  body:not(.editor-active) .info-proj-row { max-width: none; justify-content: space-between; }
+  body:not(.editor-active) .info-proj-row {
+    max-width: none;
+    grid-template-columns: 184px minmax(0, 1fr) 120px 210px 72px;
+    padding: 0.55rem 0;
+  }
+  body:not(.editor-active) .info-proj-row.itr-year-start { padding-top: 1.1rem; }
+  body:not(.editor-active) .info-proj-row:has(+ .itr-year-start) { padding-bottom: 1.1rem; }
+  .itr-expand-btn { margin-left: calc(184px + 1.5rem); }
   .itr-cat, .itr-role, .itr-note, .itr-name, .itr-date {
     font-family: 'Space Grotesk', var(--cjk), sans-serif;
     font-weight: 400;
