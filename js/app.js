@@ -2436,7 +2436,7 @@ function renderDetail(slug) {
     ['業主', p.client],
     ['年份', p.year],
     ['類別', p.category],
-    ['我的角色', roles.join('、')],
+    ['參與範圍', roles.join('、')],
     ['得獎', awards.join('<br>')],
     ['更多', !p.linkHidden && p.linkUrl
       ? `<a href="${p.linkUrl}" target="_blank" rel="noopener noreferrer">${p.linkText || 'Full Project'}</a>` : ''],
