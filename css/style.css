@@ -4121,3 +4121,76 @@ body:not(.editor-active) .info-proj-row[data-proj-link] .itr-name::after {
     background: linear-gradient(to top, rgba(0, 0, 0, 0.68), rgba(0, 0, 0, 0));
   }
 }
+
+/* Experience / Awards continue the by-year project index above: same
+   columns, same type, a rule only where a new group starts. Browsing view
+   only — edit mode keeps the side-by-side layout its width / gap / row
+   drag handles are built around. */
+body:not(.editor-active) .info-proj-table::after { display: none; }
+body:not(.editor-active) .info-lists-row { display: block; padding-top: 1.5rem; }
+body:not(.editor-active) .info-lists-row > .info-section {
+  position: relative;
+  width: auto;
+  max-width: none;
+  margin: 0 !important; /* over the edit-mode gap's inline margin */
+  padding: 1.1rem 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+body:not(.editor-active) .info-section-title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 15.75px !important; /* over the size saved inline by the text editor */
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+body:not(.editor-active) .info-exp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 1rem;
+  align-items: baseline;
+  min-height: 0;
+  padding: 0.55rem 0;
+  border: none;
+  font-family: 'Space Grotesk', var(--cjk), sans-serif;
+  transition: opacity 250ms var(--ease);
+}
+body:not(.editor-active) .info-exp-left { display: contents; }
+body:not(.editor-active) .info-exp-company,
+body:not(.editor-active) .info-exp-role,
+body:not(.editor-active) .info-exp-period { font-family: inherit; }
+body:not(.editor-active) .info-exp-company { font-size: 15.75px; font-weight: 500; line-height: 1.4; }
+body:not(.editor-active) .info-exp-role   { grid-area: 2 / 1; font-size: 13.65px; }
+body:not(.editor-active) .info-exp-period { grid-area: 1 / 2; font-size: 13.65px; color: var(--ink); }
+body:not(.editor-active) .info-exp-row[data-proj-link] { cursor: pointer; }
+body:not(.editor-active) .info-exp-row[data-proj-link] .info-exp-company::after {
+  content: '↗';
+  display: inline-block;
+  margin-left: 0.5em;
+  font-size: 0.85em;
+  color: var(--ink3);
+  transition: transform 250ms var(--ease), color 250ms var(--ease);
+}
+@media (hover: hover) {
+  body:not(.editor-active) .info-section:has(.info-exp-row[data-proj-link]:hover) .info-exp-row:not(:hover) { opacity: 0.28; }
+  body:not(.editor-active) .info-exp-row[data-proj-link]:hover .info-exp-company::after {
+    color: var(--accent);
+    transform: translate(2px, -2px);
+  }
+}
+@media (max-width: 768px) {
+  body:not(.editor-active) .info-lists-row { padding-left: 15px; padding-right: 15px; }
+  body:not(.editor-active) .info-section-title { padding: 0.55rem 0; }
+}
+@media (min-width: 769px) {
+  body:not(.editor-active) .info-section-title { position: absolute; left: 0; top: calc(1.1rem + 0.55rem); line-height: 1.4; }
+  body:not(.editor-active) .info-exp-row {
+    grid-template-columns: minmax(0, 1fr) calc(330px + 1.5rem) 72px;
+    column-gap: 1.5rem;
+    margin-left: calc(184px + 1.5rem);
+  }
+  body:not(.editor-active) .info-exp-role   { grid-area: 1 / 2; }
+  body:not(.editor-active) .info-exp-period { grid-area: 1 / 3; justify-self: end; }
+}

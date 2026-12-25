@@ -1285,7 +1285,7 @@ window.addEventListener('resize', applyInfoListsOverlapCheck);
 // click there means drag-reorder / inline cell editing instead.
 document.addEventListener('click', e => {
   if (document.body.classList.contains('editor-active')) return;
-  const row = e.target.closest('.info-proj-row[data-proj-link]');
+  const row = e.target.closest('.info-page [data-proj-link]');
   if (!row) return;
   router.navigate(`/projects/${row.dataset.projLink}`);
 });
@@ -1314,7 +1314,7 @@ function ensureProjHoverPreviewEl() {
 }
 document.addEventListener('mousemove', e => {
   if (document.body.classList.contains('editor-active')) return;
-  const row = e.target.closest('.info-proj-row[data-proj-link]');
+  const row = e.target.closest('.info-page [data-proj-link]');
   if (row) {
     if (row !== projHoverRow) {
       // Browsers resynthesize a mousemove (movementX/Y both 0, same
@@ -1355,12 +1355,12 @@ document.addEventListener('mousemove', e => {
     const el = ensureProjHoverPreviewEl();
     // Sits in the empty space between the name and role columns so it never
     // covers the names being scanned; only its height follows the cursor.
-    const role = row.querySelector('.itr-role, .itr-note, .itr-date');
+    const role = row.querySelector('.itr-role, .itr-note, .itr-date, .info-exp-role');
     const x = role ? role.getBoundingClientRect().left - el.offsetWidth - 48 : e.clientX + 18;
     let y = e.clientY - el.offsetHeight / 2;
     // On narrower windows a long name reaches into that space: drop the
     // image below its row (or above, near the bottom) instead.
-    const nameEl = row.querySelector('.itr-name');
+    const nameEl = row.querySelector('.itr-name, .info-exp-company');
     if (nameEl) {
       const text = document.createRange();
       text.selectNodeContents(nameEl);
@@ -2195,7 +2195,7 @@ function buildInfoSectionHTML() {
         <span>%</span>
       </div>
       ${awardItems.map((a, i) => `
-      <div class="info-exp-row" data-award-idx="${i}">
+      <div class="info-exp-row" data-award-idx="${i}"${a.linkSlug ? ` data-proj-link="${a.linkSlug}"` : ''}>
         <span class="itr-handle">⋮⋮</span>
         <div class="info-exp-left">
           <span class="info-exp-company">${a.name}</span>
