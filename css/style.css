@@ -969,15 +969,6 @@ body:not(.editor-active) .info-proj-row {
 /* Rules only between years, not between every row */
 body:not(.editor-active) .info-proj-row::after { display: none; }
 body:not(.editor-active) .info-proj-row.itr-year-start { border-top: 1px solid var(--border); }
-/* Rows without a project page step back to grey; the ones in full black
-   are the ones that open. */
-body:not(.editor-active) .info-proj-row:not([data-proj-link]) .itr-name,
-body:not(.editor-active) .info-proj-row:not([data-proj-link]) .itr-role,
-body:not(.editor-active) .info-proj-row:not([data-proj-link]) .itr-note,
-body:not(.editor-active) .info-proj-row:not([data-proj-link]) .itr-date { color: #85857d; font-weight: 400; }
-@media (hover: hover) {
-  body:not(.editor-active) .info-proj-table:has(.info-proj-row[data-proj-link]:hover) .info-proj-row:not(:hover) { opacity: 0.28; }
-}
 
 /* Drag handle sits outside the grid (same pattern already used for
    .info-exp-row .itr-handle) so the columns start at the exact same
