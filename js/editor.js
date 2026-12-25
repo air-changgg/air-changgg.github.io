@@ -793,6 +793,17 @@
     document.body.classList.toggle('editor-active', isEditing);
     editBtn.classList.toggle('active', isEditing);
     editBtn.innerHTML = isEditing ? '✓ Done' : '✏ Edit';
+    // Project pages are laid out differently for visitors (see "PROJECT
+    // PAGE" in style.css): re-measure everything positioned by script.
+    if (location.pathname.startsWith('/projects/')) {
+      const cur = projects.find(x => location.pathname === `/projects/${x.slug}`);
+      if (cur) {
+        applyOutroPositions(cur);
+        applyCreditPosition(cur);
+        applyCustomPositions(cur);
+        applyGalleryCrops(cur);
+      }
+    }
 
     // One-page site: Projects and Info are both sections of the same '/'
     // route now (see the MutationObserver below), so editing "home" means

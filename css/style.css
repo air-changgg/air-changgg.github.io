@@ -4167,3 +4167,124 @@ body:not(.editor-active) .info-exp-row[data-proj-link] { cursor: pointer; }
   body:not(.editor-active) .info-exp-role   { grid-area: 1 / 2; }
   body:not(.editor-active) .info-exp-period { grid-area: 1 / 3; justify-self: end; }
 }
+
+/* =============================================
+   PROJECT PAGE — visitor view. Title and key facts stay beside the work
+   while the statement, images, credits and process album run down the
+   wide column. CSS only (display:contents on the left column), so edit
+   mode keeps the markup and drag handles it was built around.
+   ============================================= */
+.detail-facts { display: none; }
+body:not(.editor-active) .detail-facts {
+  display: block;
+  margin-top: 1.75rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  font-family: 'Space Grotesk', var(--cjk), sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.detail-facts > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); padding: 0.3rem 0; }
+.detail-facts dt { color: var(--ink2); }
+.detail-facts dd { margin: 0; color: var(--ink); }
+.detail-facts a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.detail-facts a:hover { color: var(--accent); }
+
+body:not(.editor-active) .detail-left { display: contents; }
+body:not(.editor-active) .detail-number,
+body:not(.editor-active) .detail-left .section-divider,
+body:not(.editor-active) .detail-page .full-project-link,
+body:not(.editor-active) .project-album.is-empty,
+body:not(.editor-active) .credit-canvas.is-solo,
+body:not(.editor-active) .meta-dup { display: none; }
+
+body:not(.editor-active) .detail-title {
+  font-weight: 500;
+  font-size: 26px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  margin-bottom: 0.35rem;
+}
+body:not(.editor-active) .detail-subtitle {
+  font-family: 'Space Grotesk', var(--cjk), sans-serif;
+  font-size: 15px !important; /* over the editor's inline sizes, here and below */
+  font-weight: 400 !important;
+  letter-spacing: 0;
+}
+body:not(.editor-active) .detail-meta-row { padding: 0; }
+body:not(.editor-active) .detail-statement { width: auto !important; max-width: 42em; font-size: 16px; }
+body:not(.editor-active) .detail-statement p {
+  font-family: 'Space Grotesk', var(--cjk), sans-serif;
+  font-size: 16px !important;
+  line-height: 1.9;
+  text-align: left;
+}
+body:not(.editor-active) .detail-gallery-list { gap: 1.5rem; padding-bottom: 0; }
+/* Portrait images: never taller than the window */
+body:not(.editor-active) .gallery-item-cropped { width: min(100%, calc(88vh * var(--r, 9))); }
+
+/* Credits: every row shown, whatever box height the editor saved */
+body:not(.editor-active) .credit-canvas { height: auto !important; margin: 0; }
+body:not(.editor-active) .detail-credit {
+  position: static;
+  width: auto !important;
+  height: auto !important;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  font-family: 'Space Grotesk', var(--cjk), sans-serif;
+  font-size: 14px !important;
+  line-height: 1.6;
+}
+body:not(.editor-active) .meta-row { min-height: 0; padding: 0.3rem 0; align-items: baseline; gap: 0; }
+body:not(.editor-active) .meta-label { flex-basis: 112px; color: var(--ink2); }
+
+body:not(.editor-active) .outro-row { padding: 0; }
+body:not(.editor-active) .outro-canvas { height: auto !important; }
+body:not(.editor-active) .detail-page .project-album {
+  position: relative !important;
+  left: 0 !important;
+  top: 0 !important;
+  flex: 1 1 100%;
+  width: 100% !important;
+  height: auto !important;
+  padding: 0;
+  aspect-ratio: var(--album-ratio, 1.7);
+}
+
+@media (min-width: 769px) {
+  body:not(.editor-active) .detail-split {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: calc(100vw / 24);
+    row-gap: 4rem;
+    padding: 0 var(--edge) 6rem;
+  }
+  body:not(.editor-active) .detail-header {
+    grid-area: 1 / 1 / span 4;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--nav-h) + 2rem);
+  }
+  body:not(.editor-active) .detail-meta-row  { grid-area: 1 / 2; }
+  body:not(.editor-active) .detail-right     { grid-area: 2 / 2; }
+  body:not(.editor-active) .credit-canvas    { grid-area: 3 / 2; }
+  body:not(.editor-active) .outro-row        { grid-area: 4 / 2; }
+  body:not(.editor-active) .detail-nav-item,
+  body:not(.editor-active) .detail-nav-item:first-child,
+  body:not(.editor-active) .detail-nav-item:last-child { padding: 2.5rem var(--edge); text-align: left; }
+  body:not(.editor-active) .detail-nav-item:last-child { text-align: right; }
+  body:not(.editor-active) .detail-nav-item + .detail-nav-item { border-left: none; }
+  body:not(.editor-active) .nav-proj { font-size: 18px; font-weight: 500; }
+}
+@media (max-width: 768px) {
+  body:not(.editor-active) .detail-split { align-items: stretch; gap: 2.25rem; padding-bottom: 3rem; }
+  body:not(.editor-active) .detail-header { order: 1; }
+  body:not(.editor-active) .detail-meta-row { order: 2; }
+  body:not(.editor-active) .detail-right { order: 3; }
+  body:not(.editor-active) .credit-canvas { order: 4; }
+  body:not(.editor-active) .outro-row { display: none; } /* its album moves to the wrap below */
+  body:not(.editor-active) .mobile-outro-wrap { order: 5; padding: 0; }
+  body:not(.editor-active) .detail-title { font-size: 24px; }
+  body:not(.editor-active) .detail-gallery-list { gap: 0.75rem; }
+}

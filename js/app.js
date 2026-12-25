@@ -2330,7 +2330,7 @@ function renderDetail(slug) {
     </div>`;
     }
     return g.ratio ? `
-    <div class="gallery-item gallery-item-cropped" data-gallery-id="${g.id}" style="aspect-ratio:${g.ratio}">
+    <div class="gallery-item gallery-item-cropped" data-gallery-id="${g.id}" style="aspect-ratio:${g.ratio};--r:${g.ratio}">
       <img class="gi-crop-img" src="${cloudinaryUrl(g.url, 1800)}" draggable="false">
     </div>` : `
     <div class="gallery-item" data-gallery-id="${g.id}">
@@ -2361,6 +2361,24 @@ function renderDetail(slug) {
     </div>`;
   }).join('');
 
+  // Key facts under the title. "My role" is read from the credits (every
+  // label crediting me) and awards from the Awards list, so neither has to
+  // be kept in two places. Facts with nothing to show are left out.
+  const roles  = p.meta.filter(m => m.label && m.value.includes('張耀中')).map(m => m.label);
+  const awards = awardItems.filter(a => a.linkSlug === p.slug).map(a => a.name);
+  const facts  = [
+    ['業主', p.client],
+    ['年份', p.year],
+    ['類別', p.category],
+    ['我的角色', roles.join('、')],
+    ['得獎', awards.join('<br>')],
+    ['更多', !p.linkHidden && p.linkUrl
+      ? `<a href="${p.linkUrl}" target="_blank" rel="noopener noreferrer">${p.linkText || 'Full Project'}</a>` : ''],
+  ].filter(([, v]) => v);
+  // A solo project's credits would only repeat "my role" — skip them.
+  const soloCredit = p.meta.every(m => !m.value || m.value === '張耀中' || m.value === p.client);
+  const factsHtml = `<dl class="detail-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+
   setPage(`
 <div class="page detail-page${p.detailDark ? ' dark' : ''}">
   ${coverUrl ? `<div class="detail-cover-img"><div class="dc-frame">${coverIsVideo
@@ -2373,6 +2391,7 @@ function renderDetail(slug) {
         <span class="detail-number">${number}</span>
         <h1 class="detail-title">${p.name}</h1>
         <p class="detail-subtitle" data-text-block="subtitle" style="font-size:${p.subFontSize || 13}px;font-weight:${p.subWeight || 400};color:${p.subColor || 'var(--ink3)'}">${p.subtitle}</p>
+        ${factsHtml}
       </div>
 
       <div class="detail-meta-row" data-project-slug="${p.slug}">
@@ -2382,10 +2401,10 @@ function renderDetail(slug) {
         </div>`}
       </div>
 
-      <div class="credit-canvas" id="credit-canvas" data-project-slug="${p.slug}">
+      <div class="credit-canvas${soloCredit ? ' is-solo' : ''}" id="credit-canvas" data-project-slug="${p.slug}">
         <div class="detail-credit" data-text-block="credit" style="font-size:${p.crFontSize || 11}px${creditRowHeight ? `;--row-h:${creditRowHeight}px` : ''};--meta-label-w:${creditLabelWidth}px">
           ${p.meta.map((m, i) => { const crStyle = (p.crColor || p.crWeight) ? ` style="${p.crColor ? `color:${p.crColor};` : ''}${p.crWeight ? `font-weight:${p.crWeight};` : ''}"` : ''; return `
-          <div class="meta-row" data-meta-idx="${i}">
+          <div class="meta-row${m.value && m.value === p.client ? ' meta-dup' : ''}" data-meta-idx="${i}">
             <span class="meta-label"${crStyle}>${m.label}</span>
             <span class="meta-value"${crStyle}>${m.value}</span>
           </div>`; }).join('')}
@@ -2396,7 +2415,7 @@ function renderDetail(slug) {
 
       <div class="outro-row">
         <div class="outro-canvas" id="outro-canvas" data-project-slug="${p.slug}">
-          <div class="project-album" data-outro-block="album">
+          <div class="project-album${albumPhotos.length ? '' : ' is-empty'}" data-outro-block="album" style="--album-ratio:${p.albumPos ? (p.albumPos.w / p.albumPos.h).toFixed(3) : 1.7}">
             <div class="album-track">
               ${albumSlidesHtml}
               ${!albumPhotos.length ? `<div class="album-empty">尚未上傳照片</div>` : ''}
